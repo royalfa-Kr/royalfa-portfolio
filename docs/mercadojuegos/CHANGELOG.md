@@ -31,10 +31,16 @@
 ### Added
 - Flujo completo y verificado de Sprint 1 inicial: registro, inicio/cierre de sesión, creación idempotente y edición de perfil en `bg_profiles`, y protección de rutas privadas (`profile`, `wishlist`, `listings/new`).
 
+## [0.3.0-mvp-sprint2] - 2026-11-28
+
+- Sección "Mis publicaciones" (`MyListingsSection`) en `/profile` con historial completo por usuario y vista previa de juegos buscados a cambio en `ListingCard`
+
 ### Changed
 - `components/mercadojuegos/layout/AppHeader.tsx` actualizado para mostrar estado de sesión real, botón de cierre de sesión y enlace raíz corregido a `/apps/tools/mercadojuegos`
+- `export const dynamic = "force-dynamic"` en `app/apps/tools/mercadojuegos/layout.tsx`
 
 ### Fixed
 - Rutas de navegación en `lib/mercadojuegos/constants.ts` corregidas al prefijo canónico `/apps/tools/mercadojuegos`
+
 
 clave supabase proyect: i$,4dE/wNb#UBLL

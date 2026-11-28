@@ -3,7 +3,7 @@ import type {
   ListingCondition,
   ListingOperationType,
   SectionLink,
-} from "@/types/mercadojuegos";
+} from "../../../types/mercadojuegos";
 
 export const MERCADOJUEGOS_BASE_PATH = "/apps/tools/mercadojuegos";
 
@@ -72,6 +72,12 @@ export const listingOperationTypes: ListingOperationType[] = [
   "sale_or_trade",
 ];
 
+export const listingOperationLabels: Record<ListingOperationType, string> = {
+  sale: "Venta",
+  trade: "Intercambio",
+  sale_or_trade: "Venta o intercambio",
+};
+
 export const listingConditions: ListingCondition[] = [
   "new",
   "like_new",
@@ -79,6 +85,14 @@ export const listingConditions: ListingCondition[] = [
   "used_with_details",
   "incomplete",
 ];
+
+export const listingConditionLabels: Record<ListingCondition, string> = {
+  new: "Nuevo (sellado)",
+  like_new: "Como nuevo (abierto sin uso / impecable)",
+  good: "Buen estado (uso normal cuidado)",
+  used_with_details: "Usado con detalles (desgaste visible en caja/componentes)",
+  incomplete: "Incompleto (le faltan piezas o manual)",
+};
 
 export const listingAvailabilityStatuses: ListingAvailabilityStatus[] = [
   "available",
@@ -88,3 +102,12 @@ export const listingAvailabilityStatuses: ListingAvailabilityStatus[] = [
   "traded",
   "paused",
 ];
+
+export const listingAvailabilityLabels: Record<ListingAvailabilityStatus, string> = {
+  available: "Disponible",
+  negotiating: "En negociación",
+  reserved: "Apartado",
+  sold: "Vendido",
+  traded: "Intercambiado",
+  paused: "Pausado",
+};

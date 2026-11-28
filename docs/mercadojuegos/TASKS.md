@@ -33,17 +33,31 @@
 - [x] Actualizar STATE_OF_PROJECT y CHANGELOG al cerrar Sprint 1 inicial
 
 ## Sprint 2 (Publicaciones - CRUD inicial)
+### Done
+- [x] Implementar vista previa de intercambio en `ListingCard` y sección "Mis publicaciones" (`MyListingsSection`) en `/profile`
+- [x] Ejecutar y documentar pruebas manuales del CRUD de publicaciones (incluyendo prueba en incógnito sin sesión)
+- [x] Actualizar STATE_OF_PROJECT y CHANGELOG al cerrar Sprint 2
+- [x] Definir y ejecutar script SQL de publicaciones (`bg_listings`) con políticas RLS y catálogo de estados/condiciones
+- [x] Definir tipos e interfaces de publicaciones en `types/mercadojuegos/index.ts`
+- [x] Implementar servicio de publicaciones en `lib/mercadojuegos/listings.ts`
+- [x] Implementar formulario real en `app/apps/tools/mercadojuegos/listings/new/page.tsx`
+- [x] Implementar listado público y detalle en `listings/page.tsx` y `listings/[id]/page.tsx`
+- [x] Implementar edición y cambio de estado de disponibilidad para el autor de la publicación
+
+## Sprint 3 (Búsqueda y filtros en catálogo)
 ### To Do
-- [ ] Definir y ejecutar script SQL de publicaciones (`bg_listings`) con políticas RLS y catálogo de estados/condiciones
-- [ ] Definir tipos e interfaces de publicaciones en `types/mercadojuegos/index.ts`
-- [ ] Implementar servicio de publicaciones en `lib/mercadojuegos/listings.ts`
-- [ ] Implementar formulario real en `app/apps/tools/mercadojuegos/listings/new/page.tsx`
-- [ ] Implementar listado público y detalle en `listings/page.tsx` y `listings/[id]/page.tsx`
-- [ ] Implementar edición y cambio de estado de disponibilidad para el autor de la publicación
+- [ ] Extender `getPublicListings` en `lib/mercadojuegos/listings.ts` con soporte de filtros opcionales (texto, operación, precio máximo MXN, alcaldía y condición)
+- [ ] Crear componente de barra de filtros `components/mercadojuegos/listings/ListingsFilterBar.tsx` sincronizado con URL searchParams
+- [ ] Integrar barra de filtros y contador de resultados en `app/apps/tools/mercadojuegos/listings/page.tsx`
+- [ ] Probar combinaciones de búsqueda y actualizar documentación al cierre de Sprint 3
+
+### Backlog / Mejoras futuras
+- [ ] Limitar resumen de "Mis publicaciones" en `/profile` (últimas 5-10) y crear vista paginada de historial completo con filtro por estado
 
 ## Próximos sprints
-- [ ] CRUD de publicaciones
+- [x] CRUD de publicaciones
 - [ ] Búsqueda y filtros
 - [ ] Wishlist funcional
 - [ ] Mensajería básica
 - [ ] Reportes básicos
+- [ ] Limitar resumen de "Mis publicaciones" en `/profile` (ej. últimas 5-10) y crear vista paginada de historial completo con filtro por estado (activas / cerradas / pausadas)

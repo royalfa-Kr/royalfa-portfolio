@@ -35,3 +35,44 @@ export interface UpdateBgProfileInput {
   borough?: string | null;
   bio?: string | null;
 }
+
+export interface BgListing {
+  id: string;
+  seller_id: string;
+  title: string;
+  edition_notes: string | null;
+  operation_type: ListingOperationType;
+  price_mxn: number | null;
+  trade_wishlist_notes: string | null;
+  condition: ListingCondition;
+  availability_status: ListingAvailabilityStatus;
+  borough: string | null;
+  description: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface BgListingSellerSummary {
+  id: string;
+  display_name: string;
+  borough: string | null;
+}
+
+export interface BgListingWithSeller extends BgListing {
+  seller: BgListingSellerSummary | null;
+}
+
+export interface CreateBgListingInput {
+  title: string;
+  edition_notes?: string | null;
+  operation_type: ListingOperationType;
+  price_mxn?: number | null;
+  trade_wishlist_notes?: string | null;
+  condition: ListingCondition;
+  borough?: string | null;
+  description?: string | null;
+}
+
+export interface UpdateBgListingInput extends CreateBgListingInput {
+  availability_status: ListingAvailabilityStatus;
+}

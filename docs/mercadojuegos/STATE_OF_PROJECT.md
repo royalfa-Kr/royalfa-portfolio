@@ -1,7 +1,7 @@
 # State of Project - MercadoJuegos
 
 ## 1. Estado general
-Proyecto en desarrollo del MVP (**Sprint 1 inicial completado y verificado**) para una app web de compra, venta e intercambio de juegos de mesa.
+Proyecto en desarrollo del MVP (**Sprint 2 completado y verificado**) para una app web de compra, venta e intercambio de juegos de mesa.
 
 ## 2. Ruta del proyecto dentro del repo
 - app/apps/tools/mercadojuegos
@@ -17,7 +17,7 @@ Proyecto en desarrollo del MVP (**Sprint 1 inicial completado y verificado**) pa
 - GitHub
 
 ## 4. Objetivo actual
-Iniciar Sprint 2: definir el esquema SQL en Supabase para publicaciones (`bg_listings` y tablas relacionadas con RLS) e implementar el CRUD básico de publicaciones y listado inicial.
+Iniciar Sprint 3: implementar búsqueda por título y filtros combinables (operación, precio máximo en MXN, alcaldía y condición) en el catálogo de publicaciones.
 
 ## 5. Alcance aprobado del MVP
 - autenticación
@@ -47,6 +47,8 @@ Iniciar Sprint 2: definir el esquema SQL en Supabase para publicaciones (`bg_lis
 - [x] formulario cliente de edición de perfil (`ProfileForm`) en `components/mercadojuegos/profile/`
 - [x] `AppHeader` conectado a sesión real en servidor con rutas canónicas `/apps/tools/mercadojuegos`
 - [x] pruebas manuales completas de Sprint 1 verificadas (bloqueo de rutas sin sesión, registro con creación automática de perfil en `bg_profiles`, edición persistente, redirección si ya existe sesión, logout y login)
+- [x] vista previa de "Busca a cambio" en tarjetas del catálogo (`ListingCard`) y sección "Mis publicaciones" en `/profile` (`MyListingsSection`) con historial completo del usuario
+- [x] pruebas manuales completas de Sprint 2 verificadas (creación, edición, cambio de estado, filtrado de vendidas/pausadas en catálogo público, historial en perfil y vista de visitante sin sesión)
 
 ## 7. Funcionalidades pendientes
 - definir esquema SQL restante de publicaciones, wishlist, mensajería y reportes
@@ -92,4 +94,4 @@ Iniciar Sprint 2: definir el esquema SQL en Supabase para publicaciones (`bg_lis
 ## 11. Última actualización
 - Fecha: 2026-11-28
 - Responsable: Equipo MercadoJuegos
-- Resumen: Cierre formal de Sprint 1 inicial tras verificar manualmente el flujo completo de registro, creación automática y edición de perfil en `bg_profiles`, cierre de sesión, inicio de sesión y protección de rutas (`profile`, `wishlist`, `listings/new`).
+- Resumen: Cierre formal de Sprint 2 tras verificar el CRUD completo de publicaciones (`bg_listings`), catálogo activo, historial propio en `/profile` y acceso público sin sesión.
