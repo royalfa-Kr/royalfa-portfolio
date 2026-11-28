@@ -26,16 +26,20 @@
 - [x] Definir tipos de perfil (`BgProfile`, `UpdateBgProfileInput`) en `types/mercadojuegos/index.ts`
 - [x] Corregir rutas base a `/apps/tools/mercadojuegos` y agregar catálogo de alcaldías CDMX en `lib/mercadojuegos/constants.ts`
 - [x] Configurar clientes base de Supabase (navegador y servidor) en `lib/mercadojuegos/supabase/`
+- [x] Implementar helpers de sesión y estrategia de perfil al primer acceso (`lib/mercadojuegos/auth.ts` y `lib/mercadojuegos/profiles.ts`)
+- [x] Actualizar `AppHeader` con estado de sesión y logout (`LogoutButton`)
+- [x] Crear componentes de UI para login, registro y perfil (`LoginForm`, `RegisterForm`, `ProfileForm`)
+- [x] Documentar pruebas manuales de auth y perfil
+- [x] Actualizar STATE_OF_PROJECT y CHANGELOG al cerrar Sprint 1 inicial
 
+## Sprint 2 (Publicaciones - CRUD inicial)
 ### To Do
-- [ ] Implementar helpers de sesión y estrategia de perfil al primer acceso (`lib/mercadojuegos/auth.ts` y `lib/mercadojuegos/profiles.ts`)
-- [ ] Implementar login real
-- [ ] Implementar registro real
-- [ ] Implementar perfil base del usuario conectado a `bg_profiles`
-- [ ] Actualizar `AppHeader` con estado de sesión y logout
-- [ ] Proteger rutas que requieran sesión (`profile`, `wishlist`, `listings/new`)
-- [ ] Documentar pruebas manuales de auth y perfil
-- [ ] Actualizar STATE_OF_PROJECT y CHANGELOG al cerrar Sprint 1 inicial
+- [ ] Definir y ejecutar script SQL de publicaciones (`bg_listings`) con políticas RLS y catálogo de estados/condiciones
+- [ ] Definir tipos e interfaces de publicaciones en `types/mercadojuegos/index.ts`
+- [ ] Implementar servicio de publicaciones en `lib/mercadojuegos/listings.ts`
+- [ ] Implementar formulario real en `app/apps/tools/mercadojuegos/listings/new/page.tsx`
+- [ ] Implementar listado público y detalle en `listings/page.tsx` y `listings/[id]/page.tsx`
+- [ ] Implementar edición y cambio de estado de disponibilidad para el autor de la publicación
 
 ## Próximos sprints
 - [ ] CRUD de publicaciones

@@ -1,10 +1,18 @@
-import { SectionPlaceholder } from "@/components/mercadojuegos/shared/SectionPlaceholder";
+import { ProfileForm } from "@/components/mercadojuegos/profile/ProfileForm";
+import { requireAuthUser } from "@/lib/mercadojuegos/auth";
+import { MERCADOJUEGOS_BASE_PATH } from "@/lib/mercadojuegos/constants";
+import { ensureUserProfile } from "@/lib/mercadojuegos/profiles";
 
-export default function MercadoJuegosProfilePage() {
+export default async function MercadoJuegosProfilePage() {
+  const user = await requireAuthUser(`${MERCADOJUEGOS_BASE_PATH}/profile`);
+  const profile = await ensureUserProfile(user);
+
   return (
-    <SectionPlaceholder
-      title="Perfil"
-      description="Aquí se mostrará el perfil del usuario dentro de MercadoJuegos."
-    />
+    <section className="py-4">
+      <ProfileForm
+        profile={profile}
+        userEmail={user.email ?? "Sin correo asociado"}
+      />
+    </section>
   );
 }

@@ -1,10 +1,12 @@
-import { SectionPlaceholder } from "@/components/mercadojuegos/shared/SectionPlaceholder";
+import { RegisterForm } from "@/components/mercadojuegos/auth/RegisterForm";
+import { redirectIfAuthenticated } from "@/lib/mercadojuegos/auth";
 
-export default function MercadoJuegosRegisterPage() {
+export default async function MercadoJuegosRegisterPage() {
+  await redirectIfAuthenticated();
+
   return (
-    <SectionPlaceholder
-      title="Registro"
-      description="Aquí vivirá el flujo de registro de usuarios de MercadoJuegos."
-    />
+    <section className="py-4">
+      <RegisterForm />
+    </section>
   );
 }

@@ -21,6 +21,18 @@
 - tipos `BgProfile` y `UpdateBgProfileInput` en `types/mercadojuegos/index.ts`
 - catálogo de alcaldías de CDMX y rutas protegidas en `lib/mercadojuegos/constants.ts`
 - clientes base de Supabase (`client.ts` y `server.ts`) en `lib/mercadojuegos/supabase/`
+- Helpers de validación de sesión y protección de rutas (`getCurrentUser`, `requireAuthUser`, `redirectIfAuthenticated`, `sanitizeMercadoJuegosRedirect`) en `lib/mercadojuegos/auth.ts`
+- Servicio de perfil de usuario con creación idempotente al primer acceso (`ensureUserProfile`, `getUserProfile`, `updateUserProfile`) en `lib/mercadojuegos/profiles.ts`
+- Componentes de autenticación (`LoginForm`, `RegisterForm`, `LogoutButton`) en `components/mercadojuegos/auth/`
+- Componente de edición de perfil (`ProfileForm`) en `components/mercadojuegos/profile/`
+
+## [0.2.0-mvp-sprint1] - 2026-11-28
+
+### Added
+- Flujo completo y verificado de Sprint 1 inicial: registro, inicio/cierre de sesión, creación idempotente y edición de perfil en `bg_profiles`, y protección de rutas privadas (`profile`, `wishlist`, `listings/new`).
+
+### Changed
+- `components/mercadojuegos/layout/AppHeader.tsx` actualizado para mostrar estado de sesión real, botón de cierre de sesión y enlace raíz corregido a `/apps/tools/mercadojuegos`
 
 ### Fixed
 - Rutas de navegación en `lib/mercadojuegos/constants.ts` corregidas al prefijo canónico `/apps/tools/mercadojuegos`

@@ -1,7 +1,7 @@
 # State of Project - MercadoJuegos
 
 ## 1. Estado general
-Proyecto en desarrollo del MVP (Sprint 1 inicial en curso) para una app web de compra, venta e intercambio de juegos de mesa.
+Proyecto en desarrollo del MVP (**Sprint 1 inicial completado y verificado**) para una app web de compra, venta e intercambio de juegos de mesa.
 
 ## 2. Ruta del proyecto dentro del repo
 - app/apps/tools/mercadojuegos
@@ -17,7 +17,7 @@ Proyecto en desarrollo del MVP (Sprint 1 inicial en curso) para una app web de c
 - GitHub
 
 ## 4. Objetivo actual
-Continuar Sprint 1 inicial para implementar los servicios de autenticación y perfil, formularios funcionales y protección de rutas.
+Iniciar Sprint 2: definir el esquema SQL en Supabase para publicaciones (`bg_listings` y tablas relacionadas con RLS) e implementar el CRUD básico de publicaciones y listado inicial.
 
 ## 5. Alcance aprobado del MVP
 - autenticación
@@ -41,21 +41,23 @@ Continuar Sprint 1 inicial para implementar los servicios de autenticación y pe
 - [x] tipos base del dominio (incluyendo `BgProfile` y `UpdateBgProfileInput`)
 - [x] tabla `bg_profiles` con trigger de `updated_at` y políticas RLS en Supabase (`docs/mercadojuegos/sql/001_bg_profiles.sql`)
 - [x] clientes base de Supabase (navegador y servidor) en `lib/mercadojuegos/supabase/`
+- [x] helpers de autenticación y protección de rutas en `lib/mercadojuegos/auth.ts`
+- [x] servicio de perfil idempotente (`ensureUserProfile`, `getUserProfile`, `updateUserProfile`) en `lib/mercadojuegos/profiles.ts`
+- [x] formularios cliente de autenticación (`LoginForm`, `RegisterForm`) y cierre de sesión (`LogoutButton`) en `components/mercadojuegos/auth/`
+- [x] formulario cliente de edición de perfil (`ProfileForm`) en `components/mercadojuegos/profile/`
+- [x] `AppHeader` conectado a sesión real en servidor con rutas canónicas `/apps/tools/mercadojuegos`
+- [x] pruebas manuales completas de Sprint 1 verificadas (bloqueo de rutas sin sesión, registro con creación automática de perfil en `bg_profiles`, edición persistente, redirección si ya existe sesión, logout y login)
 
 ## 7. Funcionalidades pendientes
-- implementar servicios de autenticación y perfil (`auth.ts` y `profiles.ts`)
-- implementar login y registro real en UI
-- implementar vista funcional de perfil básico con creación automática al primer acceso
-- implementar protección de rutas (`profile`, `wishlist`, `listings/new`)
-- actualizar `AppHeader` con estado de sesión y logout
 - definir esquema SQL restante de publicaciones, wishlist, mensajería y reportes
 - implementar CRUD de publicaciones
+- implementar búsqueda y filtros iniciales
 - implementar wishlist
 - implementar mensajería
 - implementar reportes
 - agregar validaciones
 - agregar estados de carga y error más robustos
-- documentar pruebas manuales por feature
+- reactivar confirmación de email con Route Handler `/auth/callback` antes de despliegue a producción
 
 ## 8. Decisiones aprobadas
 - nombre técnico del proyecto: mercadojuegos
@@ -88,6 +90,6 @@ Continuar Sprint 1 inicial para implementar los servicios de autenticación y pe
 - posible necesidad futura de suavizar integración visual con el layout global del sitio
 
 ## 11. Última actualización
-- Fecha: 2026-11-17
+- Fecha: 2026-11-28
 - Responsable: Equipo MercadoJuegos
-- Resumen: Avance parcial de Sprint 1 inicial: instalación de paquetes Supabase, creación de tabla `bg_profiles` con RLS en Supabase y script SQL respaldado, actualización de tipos y constantes con rutas canónicas y alcaldías de CDMX, y creación de clientes base `client.ts` y `server.ts`.
+- Resumen: Cierre formal de Sprint 1 inicial tras verificar manualmente el flujo completo de registro, creación automática y edición de perfil en `bg_profiles`, cierre de sesión, inicio de sesión y protección de rutas (`profile`, `wishlist`, `listings/new`).
