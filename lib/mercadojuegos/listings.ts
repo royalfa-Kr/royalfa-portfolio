@@ -2,6 +2,7 @@ import type {
   BgListing,
   BgListingSellerSummary,
   BgListingWithSeller,
+  PublicListingsFilters,
 } from "../../types/mercadojuegos";
 import { createMercadoJuegosServerClient } from "./supabase/server";
 
@@ -51,16 +52,61 @@ function normalizeListingWithSeller(row: Record<string, unknown>): BgListingWith
 }
 
 /**
- * Obtiene el catálogo público de publicaciones visibles (excluyendo pausadas).
+ * Sanitiza texto libre para evitar conflictos con operadores de PostgREST en .or()
  */
-export async function getPublicListings(): Promise<BgListingWithSeller[]> {
+function sanitizeSearchTerm(raw: string): string {
+  return raw.replace(/[,%()]/g, " ").trim();
+}
+
+/**
+ * Obtiene el catálogo público de publicaciones activas con soporte opcional de filtros.
+ */
+export async function getPublicListings(
+  filters?: PublicListingsFilters
+): Promise<BgListingWithSeller[]> {
   const supabase = await createMercadoJuegosServerClient();
 
-  const { data, error } = await supabase
+  let queryBuilder = supabase
     .from("bg_listings")
     .select(LISTING_SELECT_WITH_SELLER)
-    .in("availability_status", ["available", "negotiating", "reserved"])
-    .order("created_at", { ascending: false });
+    .in("availability_status", ["available", "negotiating", "reserved"]);
+
+  const cleanQuery = filters?.query ? sanitizeSearchTerm(filters.query) : "";
+  if (cleanQuery) {
+    queryBuilder = queryBuilder.or(
+      `title.ilike.%${cleanQuery}%,edition_notes.ilike.%${cleanQuery}%,trade_wishlist_notes.ilike.%${cleanQuery}%`
+    );
+  }
+
+  if (filters?.operationType) {
+    if (filters.operationType === "sale") {
+      queryBuilder = queryBuilder.in("operation_type", ["sale", "sale_or_trade"]);
+    } else if (filters.operationType === "trade") {
+      queryBuilder = queryBuilder.in("operation_type", ["trade", "sale_or_trade"]);
+    } else {
+      queryBuilder = queryBuilder.eq("operation_type", filters.operationType);
+    }
+  }
+
+  if (
+    typeof filters?.maxPriceMxn === "number" &&
+    Number.isFinite(filters.maxPriceMxn) &&
+    filters.maxPriceMxn > 0
+  ) {
+    queryBuilder = queryBuilder.lte("price_mxn", filters.maxPriceMxn);
+  }
+
+  if (filters?.borough) {
+    queryBuilder = queryBuilder.eq("borough", filters.borough);
+  }
+
+  if (filters?.condition) {
+    queryBuilder = queryBuilder.eq("condition", filters.condition);
+  }
+
+  const { data, error } = await queryBuilder.order("created_at", {
+    ascending: false,
+  });
 
   if (error) {
     throw new Error(`No se pudieron cargar las publicaciones: ${error.message}`);

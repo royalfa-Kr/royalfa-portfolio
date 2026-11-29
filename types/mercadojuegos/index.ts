@@ -76,3 +76,11 @@ export interface CreateBgListingInput {
 export interface UpdateBgListingInput extends CreateBgListingInput {
   availability_status: ListingAvailabilityStatus;
 }
+
+export interface PublicListingsFilters {
+  query?: string;
+  operationType?: ListingOperationType;
+  maxPriceMxn?: number;
+  borough?: string;
+  condition?: ListingCondition;
+}

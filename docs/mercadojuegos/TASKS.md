@@ -45,14 +45,23 @@
 - [x] Implementar edición y cambio de estado de disponibilidad para el autor de la publicación
 
 ## Sprint 3 (Búsqueda y filtros en catálogo)
+### Done
+- [x] Extender `getPublicListings` en `lib/mercadojuegos/listings.ts` con soporte de filtros opcionales (texto, operación, precio máximo MXN, alcaldía y condición)
+- [x] Crear componente de barra de filtros `components/mercadojuegos/listings/ListingsFilterBar.tsx` sincronizado con URL searchParams
+- [x] Integrar barra de filtros y contador de resultados en `app/apps/tools/mercadojuegos/listings/page.tsx`
+- [x] Probar combinaciones de búsqueda y actualizar documentación al cierre de Sprint 3
+
+## Sprint 4 (Wishlist y coincidencias básicas)
 ### To Do
-- [ ] Extender `getPublicListings` en `lib/mercadojuegos/listings.ts` con soporte de filtros opcionales (texto, operación, precio máximo MXN, alcaldía y condición)
-- [ ] Crear componente de barra de filtros `components/mercadojuegos/listings/ListingsFilterBar.tsx` sincronizado con URL searchParams
-- [ ] Integrar barra de filtros y contador de resultados en `app/apps/tools/mercadojuegos/listings/page.tsx`
-- [ ] Probar combinaciones de búsqueda y actualizar documentación al cierre de Sprint 3
+- [ ] Diseñar y ejecutar script SQL `docs/mercadojuegos/sql/003_bg_wishlist.sql` con RLS e índices para `bg_wishlist_items`
+- [ ] Crear tipos de wishlist en `types/mercadojuegos/index.ts` y servicio en `lib/mercadojuegos/wishlist.ts`
+- [ ] Crear componentes de gestión de wishlist en `components/mercadojuegos/wishlist/`
+- [ ] Conectar vista protegida `/apps/tools/mercadojuegos/wishlist` y mostrar coincidencias activas en el catálogo
 
 ### Backlog / Mejoras futuras
 - [ ] Limitar resumen de "Mis publicaciones" en `/profile` (últimas 5-10) y crear vista paginada de historial completo con filtro por estado
+- [ ] Estimador de precio sugerido al crear publicación: Fase 1 con rango de precios internos de `bg_listings` ajustado por condición física; Fase 2 con referencia de precios de tienda en México (con caché en Supabase)
+- [ ] Búsqueda difusa y tolerante a errores en catálogo: activar extensiones `pg_trgm` y `unaccent` en Supabase (vía RPC) + normalización de números/alias (ej. `7 Wonders` / `Seven Wonders`, `Carcasone` / `Carcassonne`)
 
 ## Próximos sprints
 - [x] CRUD de publicaciones

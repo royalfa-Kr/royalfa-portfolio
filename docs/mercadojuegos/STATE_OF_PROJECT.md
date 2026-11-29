@@ -1,7 +1,7 @@
 # State of Project - MercadoJuegos
 
 ## 1. Estado general
-Proyecto en desarrollo del MVP (**Sprint 2 completado y verificado**) para una app web de compra, venta e intercambio de juegos de mesa.
+Proyecto en desarrollo del MVP (**Sprint 3 completado y verificado**) para una app web de compra, venta e intercambio de juegos de mesa.
 
 ## 2. Ruta del proyecto dentro del repo
 - app/apps/tools/mercadojuegos
@@ -17,7 +17,7 @@ Proyecto en desarrollo del MVP (**Sprint 2 completado y verificado**) para una a
 - GitHub
 
 ## 4. Objetivo actual
-Iniciar Sprint 3: implementar búsqueda por título y filtros combinables (operación, precio máximo en MXN, alcaldía y condición) en el catálogo de publicaciones.
+Iniciar Sprint 4: implementar Wishlist (lista de juegos buscados por usuario) y cruce básico de coincidencias con el catálogo activo.
 
 ## 5. Alcance aprobado del MVP
 - autenticación
@@ -49,6 +49,8 @@ Iniciar Sprint 3: implementar búsqueda por título y filtros combinables (opera
 - [x] pruebas manuales completas de Sprint 1 verificadas (bloqueo de rutas sin sesión, registro con creación automática de perfil en `bg_profiles`, edición persistente, redirección si ya existe sesión, logout y login)
 - [x] vista previa de "Busca a cambio" en tarjetas del catálogo (`ListingCard`) y sección "Mis publicaciones" en `/profile` (`MyListingsSection`) con historial completo del usuario
 - [x] pruebas manuales completas de Sprint 2 verificadas (creación, edición, cambio de estado, filtrado de vendidas/pausadas en catálogo público, historial en perfil y vista de visitante sin sesión)
+- [x] búsqueda por texto (título, edición y juegos buscados a cambio) y filtros combinables en catálogo (`ListingsFilterBar` + `getPublicListings` sincronizados con URL `searchParams`)
+- [x] pruebas manuales combinadas de Sprint 3 verificadas en local
 
 ## 7. Funcionalidades pendientes
 - definir esquema SQL restante de publicaciones, wishlist, mensajería y reportes
@@ -92,6 +94,6 @@ Iniciar Sprint 3: implementar búsqueda por título y filtros combinables (opera
 - posible necesidad futura de suavizar integración visual con el layout global del sitio
 
 ## 11. Última actualización
-- Fecha: 2026-11-28
+- Fecha: 2026-11-29
 - Responsable: Equipo MercadoJuegos
-- Resumen: Cierre formal de Sprint 2 tras verificar el CRUD completo de publicaciones (`bg_listings`), catálogo activo, historial propio en `/profile` y acceso público sin sesión.
+- Resumen: Cierre formal de Sprint 3 tras implementar y verificar la búsqueda por texto y filtros combinables (operación, precio máximo MXN, alcaldía CDMX y condición física) en `/listings`.

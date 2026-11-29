@@ -35,6 +35,11 @@
 
 - Sección "Mis publicaciones" (`MyListingsSection`) en `/profile` con historial completo por usuario y vista previa de juegos buscados a cambio en `ListingCard`
 
+## [0.4.0-mvp-sprint3] - 2026-11-29
+
+- Contrato `PublicListingsFilters` en `types/mercadojuegos/index.ts` y filtrado dinámico en servidor dentro de `getPublicListings` (`lib/mercadojuegos/listings.ts`)
+- Barra de filtros combinables `ListingsFilterBar` sincronizada con parámetros de URL (`q`, `op`, `maxPrice`, `borough`, `condition`) y contador de resultados en `/apps/tools/mercadojuegos/listings`
+
 ### Changed
 - `components/mercadojuegos/layout/AppHeader.tsx` actualizado para mostrar estado de sesión real, botón de cierre de sesión y enlace raíz corregido a `/apps/tools/mercadojuegos`
 - `export const dynamic = "force-dynamic"` en `app/apps/tools/mercadojuegos/layout.tsx`
