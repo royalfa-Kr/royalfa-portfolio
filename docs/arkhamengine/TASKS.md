@@ -22,12 +22,22 @@ TODO / IN_PROGRESS / BLOCKED / DONE
 ### T-001 — Auditar el proyecto contenedor
 Estado: DONE
 
-Evidencia: AUDIT_T001.md.
-Alcance: revisión documental y de integración.
-Build, lint y pruebas no ejecutados.
+Revisar:
+- package.json y lock.
+- app/ o src/app/.
+- Alias de importación.
+- Layout raíz, footer y estilos.
+- Autenticación existente.
+- Scripts y despliegue.
+
+Aceptación:
+- Informe breve.
+- Conflictos detectados.
+- Propuesta de cambios mínima.
+- Sin modificar funcionalidades.
 
 ### T-002 — Crear estructura y shell
-Estado: TODO
+Estado: DONE
 Depende de: T-001
 
 - Añadir documentación.
@@ -44,7 +54,7 @@ Aceptación:
 ## E1 — Contratos y catálogo
 
 ### T-003 — Implementar esquemas
-Estado: TODO
+Estado: DONE
 Depende de: T-002
 
 - Investigadores.
@@ -62,7 +72,7 @@ Aceptación:
 - Efectos y condiciones como uniones discriminadas.
 
 ### T-004 — Crear catálogo mínimo revisado
-Estado: TODO
+Estado: DONE
 Depende de: T-003
 
 - Elegir productos iniciales.
@@ -76,7 +86,7 @@ Aceptación:
 - Fixtures limitados a ese catálogo.
 
 ### T-005 — Fixtures de dos escenarios
-Estado: TODO
+Estado: IN_PROGRESS
 Depende de: T-004
 
 Aceptación:
