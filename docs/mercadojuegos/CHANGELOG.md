@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.5.0-mvp-sprint4] - 2026-11-29
+
+- Migración SQL `docs/mercadojuegos/sql/003_bg_profiles_whatsapp.sql` para campo opcional `whatsapp_phone` (10 dígitos) en `bg_profiles`
+- Captura y normalización automática de teléfono de WhatsApp en `ProfileForm.tsx` (`/profile`)
+- Botón "Contactar por WhatsApp" con mensaje prellenado en `app/apps/tools/mercadojuegos/listings/[id]/page.tsx`, visible únicamente para usuarios autenticados
+
 ### Added
 - Documentación inicial del proyecto MercadoJuegos
 - PRD base

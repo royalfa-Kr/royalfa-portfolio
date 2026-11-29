@@ -23,7 +23,8 @@ const LISTING_SELECT_WITH_SELLER = `
   seller:bg_profiles!bg_listings_seller_id_fkey (
     id,
     display_name,
-    borough
+    borough,
+    whatsapp_phone
   )
 `;
 

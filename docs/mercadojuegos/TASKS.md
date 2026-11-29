@@ -51,9 +51,16 @@
 - [x] Integrar barra de filtros y contador de resultados en `app/apps/tools/mercadojuegos/listings/page.tsx`
 - [x] Probar combinaciones de búsqueda y actualizar documentación al cierre de Sprint 3
 
-## Sprint 4 (Wishlist y coincidencias básicas)
+## Sprint 4 (Contacto directo por WhatsApp)
+### Done
+- [x] Crear y ejecutar script SQL `docs/mercadojuegos/sql/003_bg_profiles_whatsapp.sql` para `whatsapp_phone` en `bg_profiles`
+- [x] Actualizar tipos en `types/mercadojuegos/index.ts`, servicios `profiles.ts` y `listings.ts`, y formulario `ProfileForm.tsx` con normalización a 10 dígitos
+- [x] Integrar botón de WhatsApp con mensaje prellenado en `/listings/[id]` exclusivo para usuarios con sesión iniciada
+- [x] Ejecutar pruebas manuales de Sprint 4 y actualizar documentación de cierre
+
+## Sprint 5 (Wishlist y coincidencias básicas)
 ### To Do
-- [ ] Diseñar y ejecutar script SQL `docs/mercadojuegos/sql/003_bg_wishlist.sql` con RLS e índices para `bg_wishlist_items`
+- [ ] Diseñar y ejecutar script SQL `docs/mercadojuegos/sql/004_bg_wishlist.sql` con RLS e índices para `bg_wishlist_items`
 - [ ] Crear tipos de wishlist en `types/mercadojuegos/index.ts` y servicio en `lib/mercadojuegos/wishlist.ts`
 - [ ] Crear componentes de gestión de wishlist en `components/mercadojuegos/wishlist/`
 - [ ] Conectar vista protegida `/apps/tools/mercadojuegos/wishlist` y mostrar coincidencias activas en el catálogo

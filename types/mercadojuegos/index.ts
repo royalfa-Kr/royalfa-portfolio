@@ -26,6 +26,7 @@ export interface BgProfile {
   display_name: string;
   borough: string | null;
   bio: string | null;
+  whatsapp_phone: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -34,6 +35,7 @@ export interface UpdateBgProfileInput {
   display_name: string;
   borough?: string | null;
   bio?: string | null;
+  whatsapp_phone: string | null;
 }
 
 export interface BgListing {
@@ -56,6 +58,7 @@ export interface BgListingSellerSummary {
   id: string;
   display_name: string;
   borough: string | null;
+  whatsapp_phone: string | null;
 }
 
 export interface BgListingWithSeller extends BgListing {

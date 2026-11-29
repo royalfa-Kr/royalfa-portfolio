@@ -58,7 +58,7 @@ export async function ensureUserProfile(user: User): Promise<BgProfile> {
 
   const { data: profile, error: selectError } = await supabase
     .from("bg_profiles")
-    .select("id, display_name, borough, bio, created_at, updated_at")
+    .select("id, display_name, borough, bio, whatsapp_phone, created_at, updated_at")
     .eq("id", user.id)
     .single();
 
@@ -79,7 +79,7 @@ export async function getUserProfile(userId: string): Promise<BgProfile | null> 
 
   const { data, error } = await supabase
     .from("bg_profiles")
-    .select("id, display_name, borough, bio, created_at, updated_at")
+    .select("id, display_name, borough, bio, whatsapp_phone, created_at, updated_at")
     .eq("id", userId)
     .maybeSingle();
 
@@ -110,15 +110,21 @@ export async function updateUserProfile(
   const cleanedBio =
     input.bio && input.bio.trim().length > 0 ? input.bio.trim() : null;
 
+  const cleanedWhatsappPhone =
+    input.whatsapp_phone !== undefined
+      ? input.whatsapp_phone?.trim() || null
+      : undefined;
+
   const { data, error } = await supabase
     .from("bg_profiles")
     .update({
       display_name: cleanedDisplayName,
       borough: cleanedBorough,
       bio: cleanedBio,
+      whatsapp_phone: cleanedWhatsappPhone,
     })
     .eq("id", userId)
-    .select("id, display_name, borough, bio, created_at, updated_at")
+    .select("id, display_name, borough, bio, whatsapp_phone, created_at, updated_at")
     .single();
 
   if (error || !data) {

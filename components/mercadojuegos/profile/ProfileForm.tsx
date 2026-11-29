@@ -11,55 +11,87 @@ interface ProfileFormProps {
   userEmail: string;
 }
 
+function normalizeMexicanPhone(raw: string): string {
+  const digitsOnly = raw.replace(/\D/g, "");
+  if (digitsOnly.length === 12 && digitsOnly.startsWith("52")) {
+    return digitsOnly.slice(2);
+  }
+  if (digitsOnly.length === 13 && digitsOnly.startsWith("521")) {
+    return digitsOnly.slice(3);
+  }
+  return digitsOnly;
+}
+
 export function ProfileForm({ profile, userEmail }: ProfileFormProps) {
   const router = useRouter();
   const [displayName, setDisplayName] = useState(profile.display_name);
   const [borough, setBorough] = useState(profile.borough ?? "");
   const [bio, setBio] = useState(profile.bio ?? "");
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [whatsappPhone, setWhatsappPhone] = useState(
+    profile.whatsapp_phone ?? ""
+  );
   const [isSaving, setIsSaving] = useState(false);
+  const [feedback, setFeedback] = useState<{
+    type: "success" | "error";
+    message: string;
+  } | null>(null);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setErrorMessage(null);
-    setSuccessMessage(null);
+    setFeedback(null);
 
-    const trimmedName = displayName.trim();
-    if (trimmedName.length < 2) {
-      setErrorMessage("El nombre público debe tener al menos 2 caracteres.");
+    const cleanedName = displayName.trim();
+    if (!cleanedName) {
+      setFeedback({
+        type: "error",
+        message: "El nombre público no puede quedar vacío.",
+      });
       return;
     }
 
-    if (bio.trim().length > 300) {
-      setErrorMessage("La biografía no puede superar los 300 caracteres.");
+    const cleanedPhone = normalizeMexicanPhone(whatsappPhone);
+    if (cleanedPhone.length > 0 && cleanedPhone.length !== 10) {
+      setFeedback({
+        type: "error",
+        message:
+          "El número de WhatsApp debe tener exactamente 10 dígitos (ej. 5512345678) o dejarse vacío.",
+      });
       return;
     }
 
     setIsSaving(true);
-
     try {
       const supabase = createMercadoJuegosBrowserClient();
       const { error } = await supabase
         .from("bg_profiles")
         .update({
-          display_name: trimmedName,
-          borough: borough.trim() ? borough.trim() : null,
-          bio: bio.trim() ? bio.trim() : null,
+          display_name: cleanedName,
+          borough: borough.trim() || null,
+          bio: bio.trim() || null,
+          whatsapp_phone: cleanedPhone || null,
         })
         .eq("id", profile.id);
 
       if (error) {
-        setErrorMessage(`No se pudo guardar el perfil: ${error.message}`);
-        setIsSaving(false);
+        setFeedback({
+          type: "error",
+          message: `No se pudo guardar el perfil: ${error.message}`,
+        });
         return;
       }
 
-      setSuccessMessage("Perfil actualizado correctamente.");
-      setIsSaving(false);
+      setWhatsappPhone(cleanedPhone);
+      setFeedback({
+        type: "success",
+        message: "Perfil actualizado correctamente.",
+      });
       router.refresh();
     } catch {
-      setErrorMessage("Ocurrió un error inesperado al actualizar el perfil.");
+      setFeedback({
+        type: "error",
+        message: "Ocurrió un error inesperado al actualizar tu perfil.",
+      });
+    } finally {
       setIsSaving(false);
     }
   }
@@ -69,102 +101,112 @@ export function ProfileForm({ profile, userEmail }: ProfileFormProps) {
       onSubmit={handleSubmit}
       className="mx-auto flex w-full max-w-2xl flex-col gap-5 rounded-2xl border border-white/10 bg-black/20 p-6 backdrop-blur"
     >
-      <div className="flex flex-col gap-1 border-b border-white/10 pb-4">
-        <h1 className="text-xl font-semibold text-white">Mi perfil</h1>
-        <p className="text-sm text-white/70">
-          Información visible para coordinar compras, ventas e intercambios en CDMX.
+      <div className="border-b border-white/10 pb-4">
+        <h1 className="text-xl font-semibold text-white">Perfil de jugador</h1>
+        <p className="mt-1 text-sm text-white/70">
+          Cuenta asociada: <span className="text-white/90">{userEmail}</span>
         </p>
       </div>
 
-      {errorMessage && (
-        <div
-          role="alert"
-          className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200"
-        >
-          {errorMessage}
-        </div>
-      )}
-
-      {successMessage && (
-        <div
-          role="status"
-          className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200"
-        >
-          {successMessage}
-        </div>
-      )}
-
       <div className="flex flex-col gap-1.5">
-        <label className="text-sm font-medium text-white/70">
-          Correo electrónico (cuenta)
+        <label
+          htmlFor="display_name"
+          className="text-sm font-medium text-white/90"
+        >
+          Nombre o alias público <span className="text-amber-300">*</span>
         </label>
         <input
-          type="text"
-          disabled
-          value={userEmail}
-          className="cursor-not-allowed rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5 text-sm text-white/50"
-        />
-      </div>
-
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor="profile-display-name" className="text-sm font-medium text-white/90">
-          Nombre o alias público
-        </label>
-        <input
-          id="profile-display-name"
+          id="display_name"
           type="text"
           required
-          disabled={isSaving}
+          maxLength={60}
           value={displayName}
           onChange={(e) => setDisplayName(e.target.value)}
-          className="rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5 text-sm text-white placeholder:text-white/40 focus:border-white/30 focus:outline-none disabled:opacity-50"
+          placeholder="Ej. Roy / Estratega CDMX"
+          className="rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5 text-sm text-white placeholder:text-white/40 focus:border-white/30 focus:outline-none"
         />
       </div>
 
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor="profile-borough" className="text-sm font-medium text-white/90">
-          Alcaldía o zona habitual en CDMX
-        </label>
-        <select
-          id="profile-borough"
-          disabled={isSaving}
-          value={borough}
-          onChange={(e) => setBorough(e.target.value)}
-          className="rounded-xl border border-white/10 bg-zinc-900 px-3.5 py-2.5 text-sm text-white focus:border-white/30 focus:outline-none disabled:opacity-50"
-        >
-          <option value="">Sin especificar</option>
-          {cdmxBoroughs.map((item) => (
-            <option key={item} value={item}>
-              {item}
-            </option>
-          ))}
-        </select>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="flex flex-col gap-1.5">
+          <label
+            htmlFor="borough"
+            className="text-sm font-medium text-white/90"
+          >
+            Alcaldía habitual en CDMX
+          </label>
+          <select
+            id="borough"
+            value={borough}
+            onChange={(e) => setBorough(e.target.value)}
+            className="rounded-xl border border-white/10 bg-zinc-900 px-3.5 py-2.5 text-sm text-white focus:border-white/30 focus:outline-none"
+          >
+            <option value="">Selecciona una alcaldía (opcional)</option>
+            {cdmxBoroughs.map((item) => (
+              <option key={item} value={item}>
+                {item}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <label
+            htmlFor="whatsapp_phone"
+            className="text-sm font-medium text-white/90"
+          >
+            WhatsApp de contacto (10 dígitos)
+          </label>
+          <input
+            id="whatsapp_phone"
+            type="tel"
+            inputMode="numeric"
+            maxLength={15}
+            value={whatsappPhone}
+            onChange={(e) => setWhatsappPhone(e.target.value)}
+            placeholder="Ej. 5512345678 (opcional)"
+            className="rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5 text-sm text-white placeholder:text-white/40 focus:border-white/30 focus:outline-none"
+          />
+          <p className="text-[11px] text-white/55">
+            Solo se muestra a usuarios con sesión iniciada dentro de tus publicaciones activas.
+          </p>
+        </div>
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="profile-bio" className="text-sm font-medium text-white/90">
-          Sobre ti / juegos favoritos (opcional)
+        <label htmlFor="bio" className="text-sm font-medium text-white/90">
+          Notas de entrega o gustos lúdicos (opcional)
         </label>
         <textarea
-          id="profile-bio"
-          rows={3}
-          maxLength={300}
-          disabled={isSaving}
+          id="bio"
+          rows={4}
+          maxLength={400}
           value={bio}
           onChange={(e) => setBio(e.target.value)}
-          placeholder="Ej. Me gustan los eurogames y juegos de cartas LCG. Puedo entregar en puntos medios de Benito Juárez o Coyoacán."
-          className="rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5 text-sm text-white placeholder:text-white/40 focus:border-white/30 focus:outline-none disabled:opacity-50"
+          placeholder="Ej. Entrego en Metro Zapata o Parque Delta fines de semana. Busco euros medios y juegos cooperativos."
+          className="rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5 text-sm text-white placeholder:text-white/40 focus:border-white/30 focus:outline-none"
         />
-        <span className="text-right text-xs text-white/40">{bio.length}/300</span>
       </div>
 
-      <div className="flex items-center justify-end gap-3 pt-2">
+      {feedback && (
+        <p
+          className={`rounded-xl border px-3.5 py-2.5 text-sm ${
+            feedback.type === "success"
+              ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-200"
+              : "border-red-500/30 bg-red-500/10 text-red-200"
+          }`}
+        >
+          {feedback.message}
+        </p>
+      )}
+
+      <div className="flex justify-end">
         <button
           type="submit"
           disabled={isSaving}
           className="rounded-xl border border-white/15 bg-white/15 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-white/25 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {isSaving ? "Guardando..." : "Guardar cambios"}
+          {isSaving ? "Guardando..." : "Guardar perfil"}
         </button>
       </div>
     </form>

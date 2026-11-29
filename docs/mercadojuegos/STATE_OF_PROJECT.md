@@ -1,7 +1,7 @@
 # State of Project - MercadoJuegos
 
 ## 1. Estado general
-Proyecto en desarrollo del MVP (**Sprint 3 completado y verificado**) para una app web de compra, venta e intercambio de juegos de mesa.
+Proyecto en desarrollo del MVP (**Sprint 4 completado y verificado**) para una app web de compra, venta e intercambio de juegos de mesa.
 
 ## 2. Ruta del proyecto dentro del repo
 - app/apps/tools/mercadojuegos
@@ -17,7 +17,7 @@ Proyecto en desarrollo del MVP (**Sprint 3 completado y verificado**) para una a
 - GitHub
 
 ## 4. Objetivo actual
-Iniciar Sprint 4: implementar Wishlist (lista de juegos buscados por usuario) y cruce básico de coincidencias con el catálogo activo.
+Iniciar Sprint 5: implementar Wishlist (lista de juegos buscados por usuario) y cruce básico de coincidencias con el catálogo activo.
 
 ## 5. Alcance aprobado del MVP
 - autenticación
@@ -51,6 +51,8 @@ Iniciar Sprint 4: implementar Wishlist (lista de juegos buscados por usuario) y 
 - [x] pruebas manuales completas de Sprint 2 verificadas (creación, edición, cambio de estado, filtrado de vendidas/pausadas en catálogo público, historial en perfil y vista de visitante sin sesión)
 - [x] búsqueda por texto (título, edición y juegos buscados a cambio) y filtros combinables en catálogo (`ListingsFilterBar` + `getPublicListings` sincronizados con URL `searchParams`)
 - [x] pruebas manuales combinadas de Sprint 3 verificadas en local
+- [x] contacto directo opcional por WhatsApp (`003_bg_profiles_whatsapp.sql`, validación y normalización a 10 dígitos en `ProfileForm.tsx`, enlace `wa.me` con mensaje prellenado en `/listings/[id]` visible únicamente para usuarios autenticados)
+- [x] pruebas manuales completas de Sprint 4 verificadas (perfil, normalización telefónica, avisos de estado, enlace WhatsApp entre usuarios autenticados y privacidad sin sesión)
 
 ## 7. Funcionalidades pendientes
 - definir esquema SQL restante de publicaciones, wishlist, mensajería y reportes
@@ -96,4 +98,4 @@ Iniciar Sprint 4: implementar Wishlist (lista de juegos buscados por usuario) y 
 ## 11. Última actualización
 - Fecha: 2026-11-29
 - Responsable: Equipo MercadoJuegos
-- Resumen: Cierre formal de Sprint 3 tras implementar y verificar la búsqueda por texto y filtros combinables (operación, precio máximo MXN, alcaldía CDMX y condición física) en `/listings`.
+- Resumen: Cierre formal de Sprint 4 tras implementar y verificar el contacto directo por WhatsApp en perfiles y fichas de publicación.
