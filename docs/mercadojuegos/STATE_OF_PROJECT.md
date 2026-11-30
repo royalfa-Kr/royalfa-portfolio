@@ -1,7 +1,7 @@
 # State of Project - MercadoJuegos
 
 ## 1. Estado general
-Proyecto en desarrollo del MVP (**Sprint 4 completado y verificado**) para una app web de compra, venta e intercambio de juegos de mesa.
+Proyecto en desarrollo del MVP (**Sprint 5 completado y verificado**) para una app web de compra, venta e intercambio de juegos de mesa en CDMX.
 
 ## 2. Ruta del proyecto dentro del repo
 - app/apps/tools/mercadojuegos
@@ -17,15 +17,15 @@ Proyecto en desarrollo del MVP (**Sprint 4 completado y verificado**) para una a
 - GitHub
 
 ## 4. Objetivo actual
-Iniciar Sprint 5: implementar Wishlist (lista de juegos buscados por usuario) y cruce básico de coincidencias con el catálogo activo.
+Preparar el cierre de pruebas piloto y despliegue final a producción (verificación de confirmación de email en `/auth/callback` y mejoras de búsqueda difusa en catálogo).
 
 ## 5. Alcance aprobado del MVP
 - autenticación
 - perfil básico
 - publicaciones CRUD básicas
 - búsqueda y filtros iniciales
+- contacto directo por WhatsApp
 - wishlist
-- mensajería interna básica
 - estados de disponibilidad
 - reportes básicos
 
@@ -53,16 +53,15 @@ Iniciar Sprint 5: implementar Wishlist (lista de juegos buscados por usuario) y 
 - [x] pruebas manuales combinadas de Sprint 3 verificadas en local
 - [x] contacto directo opcional por WhatsApp (`003_bg_profiles_whatsapp.sql`, validación y normalización a 10 dígitos en `ProfileForm.tsx`, enlace `wa.me` con mensaje prellenado en `/listings/[id]` visible únicamente para usuarios autenticados)
 - [x] pruebas manuales completas de Sprint 4 verificadas (perfil, normalización telefónica, avisos de estado, enlace WhatsApp entre usuarios autenticados y privacidad sin sesión)
+- [x] wishlist personal completa (`004_bg_wishlist.sql` con RLS, `lib/mercadojuegos/wishlist.ts`, alta, edición inline, pausar/reactivar y eliminación en `/wishlist`)
+- [x] motor de cruce automático de wishlist contra publicaciones activas del catálogo (normalización de acentos/mayúsculas, validación de modalidad y presupuesto máximo MXN)
+- [x] radar comunitario de demanda en `/wishlist` con priorización de juegos ya publicados por el vendedor, filtro *"Solo lo que tengo publicado"*, paginación visual y enlace directo *"Ofrecer por WhatsApp"*
 
 ## 7. Funcionalidades pendientes
-- definir esquema SQL restante de publicaciones, wishlist, mensajería y reportes
-- implementar CRUD de publicaciones
-- implementar búsqueda y filtros iniciales
-- implementar wishlist
-- implementar mensajería
-- implementar reportes
-- agregar validaciones
-- agregar estados de carga y error más robustos
+- definir esquema SQL restante de wishlist y reportes
+- implementar wishlist (CRUD básico + cruce de coincidencias con catálogo activo)
+- implementar reportes básicos
+- agregar validaciones faltantes y estados de carga/error más robustos
 - reactivar confirmación de email con Route Handler `/auth/callback` antes de despliegue a producción
 
 ## 8. Decisiones aprobadas
@@ -73,6 +72,8 @@ Iniciar Sprint 5: implementar Wishlist (lista de juegos buscados por usuario) y 
 - mercado inicial: CDMX
 - stack: Next.js + Supabase + Vercel
 - no integrar pagos en MVP
+- estrategia freemium: la app se lanza completamente abierta en el MVP (sin bloqueos ni límites duros) para priorizar adopción; a futuro, funciones como la Wishlist podrán usarse como palanca de suscripción (ej. límite de 3 elementos activos en plan gratuito vs. ilimitados/alertas en plan Pro)
+- mensajería interna diferida a V2 (el contacto en el MVP queda resuelto con WhatsApp directo)
 - no rediseñar globalmente el sitio principal
 - la app debe convivir con el portfolio existente sin romper otras secciones
 - enums y tipos internos del dominio se manejan en inglés
@@ -96,6 +97,6 @@ Iniciar Sprint 5: implementar Wishlist (lista de juegos buscados por usuario) y 
 - posible necesidad futura de suavizar integración visual con el layout global del sitio
 
 ## 11. Última actualización
-- Fecha: 2026-11-29
+- Fecha: 2026-11-30
 - Responsable: Equipo MercadoJuegos
-- Resumen: Cierre formal de Sprint 4 tras implementar y verificar el contacto directo por WhatsApp en perfiles y fichas de publicación.
+- Resumen: Cierre formal de Sprint 5 tras implementar y verificar la Wishlist personal con edición inline, el cruce automático de coincidencias contra el catálogo activo y el radar comunitario con contacto directo por WhatsApp.

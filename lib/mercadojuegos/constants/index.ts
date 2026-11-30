@@ -2,7 +2,7 @@ import type {
   ListingAvailabilityStatus,
   ListingCondition,
   ListingOperationType,
-  SectionLink,
+  WishlistDesiredOperation,
 } from "../../../types/mercadojuegos";
 
 export const MERCADOJUEGOS_BASE_PATH = "/apps/tools/mercadojuegos";
@@ -13,40 +13,41 @@ export const MERCADOJUEGOS_PROTECTED_ROUTES = [
   `${MERCADOJUEGOS_BASE_PATH}/listings/new`,
 ] as const;
 
-export const mercadoJuegosSections: SectionLink[] = [
+export interface MercadoJuegosSectionItem {
+  href: string;
+  label: string;
+  description: string;
+}
+
+export const mercadoJuegosSections: MercadoJuegosSectionItem[] = [
   {
     href: MERCADOJUEGOS_BASE_PATH,
     label: "Inicio",
-    description: "Vista general de la app",
+    description: "Resumen general de MercadoJuegos CDMX.",
   },
   {
     href: `${MERCADOJUEGOS_BASE_PATH}/listings`,
-    label: "Publicaciones",
-    description: "Listado de juegos",
+    label: "Catálogo",
+    description: "Explora juegos de mesa disponibles en CDMX.",
   },
   {
     href: `${MERCADOJUEGOS_BASE_PATH}/listings/new`,
-    label: "Nueva publicación",
-    description: "Crear publicación",
+    label: "Publicar",
+    description: "Ofrece un juego en venta o intercambio.",
   },
   {
     href: `${MERCADOJUEGOS_BASE_PATH}/wishlist`,
     label: "Wishlist",
-    description: "Juegos deseados",
-  },
-  {
-    href: `${MERCADOJUEGOS_BASE_PATH}/messages`,
-    label: "Mensajes",
-    description: "Conversaciones",
+    description: "Registra los juegos que buscas y encuentra coincidencias.",
   },
   {
     href: `${MERCADOJUEGOS_BASE_PATH}/profile`,
     label: "Perfil",
-    description: "Perfil del usuario",
+    description: "Gestiona tus datos de contacto y publicaciones.",
   },
 ];
 
-export const cdmxBoroughs: string[] = [
+export const cdmxBoroughs = [
   "Álvaro Obregón",
   "Azcapotzalco",
   "Benito Juárez",
@@ -63,8 +64,7 @@ export const cdmxBoroughs: string[] = [
   "Tlalpan",
   "Venustiano Carranza",
   "Xochimilco",
-  "Otra / Área Metropolitana",
-];
+] as const;
 
 export const listingOperationTypes: ListingOperationType[] = [
   "sale",
@@ -79,19 +79,17 @@ export const listingOperationLabels: Record<ListingOperationType, string> = {
 };
 
 export const listingConditions: ListingCondition[] = [
-  "new",
+  "new_sealed",
   "like_new",
   "good",
-  "used_with_details",
-  "incomplete",
+  "fair",
 ];
 
 export const listingConditionLabels: Record<ListingCondition, string> = {
-  new: "Nuevo (sellado)",
-  like_new: "Como nuevo (abierto sin uso / impecable)",
-  good: "Buen estado (uso normal cuidado)",
-  used_with_details: "Usado con detalles (desgaste visible en caja/componentes)",
-  incomplete: "Incompleto (le faltan piezas o manual)",
+  new_sealed: "Nuevo / Sellado",
+  like_new: "Como nuevo",
+  good: "Buen estado",
+  fair: "Usado con detalles",
 };
 
 export const listingAvailabilityStatuses: ListingAvailabilityStatus[] = [
@@ -103,11 +101,32 @@ export const listingAvailabilityStatuses: ListingAvailabilityStatus[] = [
   "paused",
 ];
 
-export const listingAvailabilityLabels: Record<ListingAvailabilityStatus, string> = {
+export const listingAvailabilityLabels: Record<
+  ListingAvailabilityStatus,
+  string
+> = {
   available: "Disponible",
   negotiating: "En negociación",
-  reserved: "Apartado",
+  reserved: "Reservado",
   sold: "Vendido",
   traded: "Intercambiado",
   paused: "Pausado",
 };
+
+export const wishlistDesiredOperations: WishlistDesiredOperation[] = [
+  "any",
+  "buy",
+  "trade",
+];
+
+export const wishlistDesiredOperationLabels: Record<
+  WishlistDesiredOperation,
+  string
+> = {
+  any: "Compra o intercambio",
+  buy: "Solo compra",
+  trade: "Solo intercambio",
+};
+
+// Configuración preparada para futuro esquema freemium (null = sin límite en MVP)
+export const WISHLIST_FREE_ITEM_LIMIT: number | null = null;

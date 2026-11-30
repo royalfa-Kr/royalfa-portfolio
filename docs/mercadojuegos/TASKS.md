@@ -59,11 +59,17 @@
 - [x] Ejecutar pruebas manuales de Sprint 4 y actualizar documentación de cierre
 
 ## Sprint 5 (Wishlist y coincidencias básicas)
+### Done
+- [x] Diseñar y ejecutar script SQL `docs/mercadojuegos/sql/004_bg_wishlist.sql` con RLS e índices para `bg_wishlist_items`
+- [x] Crear tipos de wishlist en `types/mercadojuegos/index.ts`, constantes configurables en `lib/mercadojuegos/constants/index.ts` y servicio `lib/mercadojuegos/wishlist.ts`
+- [x] Crear componentes `WishlistForm`, `WishlistManager` (con edición inline, pausar/reactivar y eliminar) y `CommunityWishlistSection` (con filtro de coincidencias propias y WhatsApp)
+- [x] Conectar vista protegida `/apps/tools/mercadojuegos/wishlist` y verificar pruebas funcionales completas
+
+## Sprint 6 (Pulido pre-lanzamiento y búsqueda avanzada)
 ### To Do
-- [ ] Diseñar y ejecutar script SQL `docs/mercadojuegos/sql/004_bg_wishlist.sql` con RLS e índices para `bg_wishlist_items`
-- [ ] Crear tipos de wishlist en `types/mercadojuegos/index.ts` y servicio en `lib/mercadojuegos/wishlist.ts`
-- [ ] Crear componentes de gestión de wishlist en `components/mercadojuegos/wishlist/`
-- [ ] Conectar vista protegida `/apps/tools/mercadojuegos/wishlist` y mostrar coincidencias activas en el catálogo
+- [ ] Validar flujo completo de confirmación de email (`/auth/callback`) y recuperación de contraseña en producción
+- [ ] Implementar búsqueda difusa y tolerante a errores en catálogo (`pg_trgm` y `unaccent` en Supabase vía RPC + normalización de números/alias)
+- [ ] Revisión final de metadatos SEO, estados vacíos y pruebas integrales de extremo a extremo antes del lanzamiento comunitario en CDMX
 
 ### Backlog / Mejoras futuras
 - [ ] Limitar resumen de "Mis publicaciones" en `/profile` (últimas 5-10) y crear vista paginada de historial completo con filtro por estado
