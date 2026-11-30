@@ -193,6 +193,18 @@ export const appsData: AppItem[] = [
     techStack: ["Next.js", "React", "Física"]
   },
   {
+    id: "mercado de juegos",
+    title: "Mercado de Juegos",
+    description: "Plataforma para descubrir y comprar juegos de mesa, videojuegos y otros productos relacionados.",
+    category: "tools",
+    subject: "Juegos",
+    status: "Publicada", // O "En desarrollo" si prefieres marcarlo así
+    isExternal: false,
+    url: "/apps/tools/mercadojuegos",
+    techStack: ["Next.js", "React", "comercio"]
+  },
+  
+  {
     id: "med-tracker",
     title: "MediControl",
     description: "Aplicación ligera PWA diseñada para usarse en el celular y llevar el control diario de tomas médicas.",
