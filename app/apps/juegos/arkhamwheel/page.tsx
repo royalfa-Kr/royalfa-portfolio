@@ -15,6 +15,8 @@ type InvestigatorEra = "Chapter 1" | "Parallel" | "Chapter 2" | "Bonus";
 type TabKey = "investigators" | "campaigns" | "limited";
 type LimitedMode = "individual" | "shared";
 type ToastType = "success" | "warn" | "info";
+type RoleKey = "Cluever" | "Fighter" | "Flex" | "Support";
+type RoleMode = "smart" | "unique" | "custom";
 
 interface Investigator {
   id: string;
@@ -27,7 +29,7 @@ interface Investigator {
 }
 
 interface RoleDef {
-  key: "Cluever" | "Fighter" | "Flex" | "Support";
+  key: RoleKey;
   label: string;
   desc: string;
   color: string;
@@ -77,9 +79,17 @@ interface ToastItem {
   type: ToastType;
 }
 
+interface FrozenWheelState<T> {
+  items: T[];
+  rotation: number;
+  highlightIdx: number;
+}
+
 interface RestoreSnapshot {
   savedAt?: string;
   partySize?: number;
+  roleMode?: RoleMode;
+  customRoleQuotas?: Record<RoleKey, number>;
   smartRoleBalance?: boolean;
   enabledEras?: InvestigatorEra[];
   enabledClasses?: InvestigatorClass[];
@@ -299,6 +309,13 @@ const ROLES: RoleDef[] = [
   { key: "Support", label: "Support", desc: "Support, Healing & Utility", color: "#6b3282", badgeBg: "rgba(107, 50, 130, 0.28)", badgeBorder: "rgba(175, 115, 210, 0.6)", badgeText: "#dfb5f7" },
 ];
 
+const DEFAULT_CUSTOM_QUOTAS: Record<RoleKey, number> = {
+  Cluever: 1,
+  Fighter: 1,
+  Flex: 1,
+  Support: 1,
+};
+
 const OFFICIAL_CAMPAIGNS: OfficialCampaign[] = [
   { id: "camp-dunwich", baseName: "The Dunwich Legacy", hasReturn: true, note: "8 Scenarios • Classic Miskatonic & Dunwich horror", color: "#245d42" },
   { id: "camp-carcosa", baseName: "The Path to Carcosa", hasReturn: true, note: "8 Scenarios • Sanity-warping theatrical mystery", color: "#5c2c6d" },
@@ -331,7 +348,6 @@ const STORAGE_KEYS = {
   RESTORE: "arkham_wheel_restore_point_v3",
 };
 
-// Reusable Lovecraftian / Art Deco Tailwind class tokens (no <style> tags)
 const PANEL_CLS =
   "bg-[linear-gradient(180deg,rgba(20,26,37,0.94)_0%,rgba(12,16,23,0.97)_100%)] border border-[#c8a45d]/25 shadow-[0_12px_35px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(235,210,155,0.08)]";
 
@@ -339,7 +355,7 @@ const SPIN_BTN_CLS =
   "bg-[linear-gradient(180deg,#d7b46a_0%,#9b7735_100%)] text-[#0b0e14] border border-[#f2dcab] shadow-[0_6px_24px_rgba(200,164,93,0.3),inset_0_1px_1px_rgba(255,255,255,0.45)] hover:enabled:-translate-y-[1px] hover:enabled:brightness-110 hover:enabled:shadow-[0_8px_28px_rgba(200,164,93,0.45),inset_0_1px_2px_rgba(255,255,255,0.6)] active:enabled:translate-y-[1px] disabled:opacity-45 disabled:cursor-not-allowed transition-all";
 
 /*****************************************************************************
- * 3. HELPER COMPONENTS & CANVAS ENGINE
+ * 3. HELPER COMPONENTS & EXACT CANVAS WHEEL ENGINE
  *****************************************************************************/
 function ClassIcon({ cls }: { cls: InvestigatorClass }) {
   switch (cls) {
@@ -429,7 +445,7 @@ function ToggleSwitch({
 function getIndexUnderPointer(rotation: number, count: number): number {
   if (count <= 0) return -1;
   const sliceAngle = (Math.PI * 2) / count;
-  const pointerAngle = -Math.PI / 2;
+  const pointerAngle = -Math.PI / 2; // 12 o'clock
   let normalized = (pointerAngle - rotation) % (Math.PI * 2);
   if (normalized < 0) normalized += Math.PI * 2;
   return Math.floor(normalized / sliceAngle) % count;
@@ -443,7 +459,8 @@ function drawGenericWheel<T>(
   getColor: (item: T, idx: number) => string,
   getLabel: (item: T) => string,
   emptyTitle: string,
-  emptySubtitle: string
+  emptySubtitle: string,
+  highlightIdx = -1
 ) {
   if (!canvasEl || !wrapperEl) return;
   const rect = wrapperEl.getBoundingClientRect();
@@ -509,6 +526,7 @@ function drawGenericWheel<T>(
     const item = items[i];
     const startAngle = rotation + i * sliceAngle;
     const endAngle = startAngle + sliceAngle;
+    const isHighlighted = i === highlightIdx;
 
     c.save();
     c.beginPath();
@@ -518,18 +536,27 @@ function drawGenericWheel<T>(
 
     c.fillStyle = getColor(item, i);
     c.fill();
-    c.strokeStyle = "rgba(235, 210, 155, 0.3)";
-    c.lineWidth = n > 50 ? 0.7 : 1.25;
-    c.stroke();
+
+    if (isHighlighted) {
+      c.fillStyle = "rgba(255, 232, 163, 0.28)";
+      c.fill();
+      c.strokeStyle = "#fff1c2";
+      c.lineWidth = Math.max(2, n > 50 ? 2 : 3);
+      c.stroke();
+    } else {
+      c.strokeStyle = "rgba(235, 210, 155, 0.3)";
+      c.lineWidth = n > 50 ? 0.7 : 1.25;
+      c.stroke();
+    }
 
     c.translate(cx, cy);
     c.rotate(startAngle + sliceAngle / 2);
     c.textAlign = "right";
     c.textBaseline = "middle";
-    c.font = `600 ${fontSize}px Inter, sans-serif`;
-    c.fillStyle = "#f8f5ee";
-    c.shadowColor = "rgba(0, 0, 0, 0.8)";
-    c.shadowBlur = 2.5;
+    c.font = `${isHighlighted ? 800 : 600} ${fontSize}px Inter, sans-serif`;
+    c.fillStyle = isHighlighted ? "#fff9e6" : "#f8f5ee";
+    c.shadowColor = "rgba(0, 0, 0, 0.9)";
+    c.shadowBlur = isHighlighted ? 4 : 2.5;
 
     let label = getLabel(item);
     const maxLen = n > 60 ? 22 : n <= 14 ? 26 : 24;
@@ -565,6 +592,88 @@ function drawGenericWheel<T>(
   }
 }
 
+function drawRoleWheelCanvasHelper(
+  canvas: HTMLCanvasElement | null,
+  roles: RoleDef[],
+  rotation: number,
+  highlightIdx = -1
+) {
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  const size = 156;
+  const dpr = window.devicePixelRatio || 1;
+  const pixelSize = Math.round(size * dpr);
+  if (canvas.width !== pixelSize || canvas.height !== pixelSize) {
+    canvas.width = pixelSize;
+    canvas.height = pixelSize;
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, size, size);
+
+  const cx = size / 2;
+  const cy = size / 2;
+  const outerR = size / 2 - 2;
+  const wheelR = outerR - 4;
+
+  ctx.beginPath();
+  ctx.arc(cx, cy, outerR, 0, Math.PI * 2);
+  ctx.fillStyle = "#b58d42";
+  ctx.fill();
+
+  if (roles.length === 0) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, wheelR, 0, Math.PI * 2);
+    ctx.fillStyle = "#0f141d";
+    ctx.fill();
+    ctx.fillStyle = "#939aa8";
+    ctx.font = "600 10px Inter, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("NO ROLES LEFT", cx, cy - 30);
+    return;
+  }
+
+  const sliceAngle = (Math.PI * 2) / roles.length;
+  roles.forEach((role, i) => {
+    const start = rotation + i * sliceAngle;
+    const end = start + sliceAngle;
+    const isHighlighted = i === highlightIdx;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, wheelR, start, end);
+    ctx.closePath();
+    ctx.fillStyle = role.color;
+    ctx.fill();
+
+    if (isHighlighted) {
+      ctx.fillStyle = "rgba(255, 232, 163, 0.28)";
+      ctx.fill();
+      ctx.strokeStyle = "#fff1c2";
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+    } else {
+      ctx.strokeStyle = "rgba(235, 210, 155, 0.45)";
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    }
+
+    ctx.translate(cx, cy);
+    ctx.rotate(start + sliceAngle / 2);
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    ctx.font = `${isHighlighted ? 800 : 700} ${roles.length > 6 ? 9.5 : 11}px Inter, sans-serif`;
+    ctx.fillStyle = "#fff9ee";
+    ctx.shadowColor = "rgba(0,0,0,0.85)";
+    ctx.shadowBlur = 2.5;
+    ctx.fillText(role.label, wheelR - 10, 0);
+    ctx.restore();
+  });
+}
+
 /*****************************************************************************
  * 4. MAIN NEXT.JS PAGE COMPONENT
  *****************************************************************************/
@@ -576,9 +685,12 @@ export default function App() {
   const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
   const [restorePointSavedAt, setRestorePointSavedAt] = useState<string | null>(null);
 
-  // Tab 1: Investigators & Balanced Roles
+  // Tab 1: Investigators & Role Modes (Smart Balance | Unique | Custom Quotas)
   const [partySize, setPartySize] = useState<number>(4);
-  const [smartRoleBalance, setSmartRoleBalance] = useState<boolean>(true);
+  const [roleMode, setRoleMode] = useState<RoleMode>("smart");
+  const [customRoleQuotas, setCustomRoleQuotas] = useState<Record<RoleKey, number>>({
+    ...DEFAULT_CUSTOM_QUOTAS,
+  });
   const [enabledEras, setEnabledEras] = useState<("Chapter 1" | "Parallel" | "Chapter 2")[]>([
     "Chapter 1",
     "Parallel",
@@ -595,8 +707,16 @@ export default function App() {
   const [selectedPartyIdx, setSelectedPartyIdx] = useState<number | null>(null);
   const [invOrder, setInvOrder] = useState<string[]>(() => INVESTIGATORS.map((i) => i.id));
   const [rosterSearch, setRosterSearch] = useState<string>("");
+  const [isManualPickerOpen, setIsManualPickerOpen] = useState<boolean>(false);
+  const [manualPickerSearch, setManualPickerSearch] = useState<string>("");
   const [isInvSpinning, setIsInvSpinning] = useState<boolean>(false);
   const [isRoleSpinning, setIsRoleSpinning] = useState<boolean>(false);
+
+  // Frozen wheel snapshots (keeps visual pointer locked on the exact landed winner!)
+  const [frozenInvWheel, setFrozenInvWheel] = useState<FrozenWheelState<Investigator> | null>(null);
+  const [frozenRoleWheel, setFrozenRoleWheel] = useState<FrozenWheelState<RoleDef> | null>(null);
+  const [frozenCampWheel, setFrozenCampWheel] = useState<FrozenWheelState<CampaignEntry> | null>(null);
+  const [frozenLimWheel, setFrozenLimWheel] = useState<FrozenWheelState<LimitedExpansion> | null>(null);
 
   // Tab 2: Campaigns Wheel
   const [campSplitReturn, setCampSplitReturn] = useState<boolean>(false);
@@ -659,7 +779,7 @@ export default function App() {
   const limPointerRef = useRef<HTMLDivElement | null>(null);
   const limRotationRef = useRef<number>(0);
 
-  // Load Cinzel display font on client mount (avoids next/font bundler issues & SSR hydration mismatches)
+  // Load Cinzel display font on client mount
   useEffect(() => {
     const linkId = "arkham-cinzel-font";
     if (typeof document !== "undefined" && !document.getElementById(linkId)) {
@@ -672,7 +792,7 @@ export default function App() {
     }
   }, []);
 
-  // Hydrate persisted custom items on client mount ONLY (prevents SSR hydration mismatch)
+  // Hydrate persisted custom items on client mount ONLY
   useEffect(() => {
     try {
       const savedInv = localStorage.getItem(STORAGE_KEYS.CUSTOM_INV);
@@ -776,6 +896,12 @@ export default function App() {
     }, 90);
   }, []);
 
+  /**
+   * Exact-landing wheel animator:
+   * Picks a uniformly random winning index upfront and aims the final rotation
+   * squarely inside [25%, 75%] of that slice under the 12 o'clock pointer (-PI/2),
+   * guaranteeing 100% visual-to-result alignment with zero boundary ambiguity.
+   */
   const animateWheelSpin = useCallback(
     <T,>({
       items,
@@ -792,19 +918,35 @@ export default function App() {
       extraTurnsRange: [number, number];
       pointerEl: HTMLDivElement | null;
       onFrame: (rot: number) => void;
-      onComplete: (finalRot: number, winner: T | undefined) => void;
+      onComplete: (finalRot: number, winner: T | undefined, winIdx: number) => void;
     }) => {
+      if (items.length === 0) return;
       ensureAudioContext();
+
+      const n = items.length;
+      const winIdx = Math.floor(Math.random() * n);
+      const sliceAngle = (Math.PI * 2) / n;
+      // Safe inner jitter away from slice edges so pointer visually points squarely at winIdx
+      const jitter = 0.25 + Math.random() * 0.5;
+      const twoPi = Math.PI * 2;
+
+      let targetMod = (-Math.PI / 2 - (winIdx + jitter) * sliceAngle) % twoPi;
+      if (targetMod < 0) targetMod += twoPi;
+
+      let currentMod = startRotation % twoPi;
+      if (currentMod < 0) currentMod += twoPi;
+
+      let delta = targetMod - currentMod;
+      if (delta <= 0) delta += twoPi;
+
       const extraTurns =
         (extraTurnsRange[0] +
           Math.floor(Math.random() * (extraTurnsRange[1] - extraTurnsRange[0] + 1))) *
-        Math.PI *
-        2;
-      const randomOffset = Math.random() * Math.PI * 2;
-      const targetRotation = startRotation + extraTurns + randomOffset;
-      const startTime = performance.now();
-      let lastSliceIdx = getIndexUnderPointer(startRotation, items.length);
+        twoPi;
+      const targetRotation = startRotation + extraTurns + delta;
 
+      const startTime = performance.now();
+      let lastSliceIdx = getIndexUnderPointer(startRotation, n);
       const easeOutQuint = (t: number) => 1 - Math.pow(1 - t, 5);
 
       const step = (now: number) => {
@@ -812,7 +954,7 @@ export default function App() {
         const currentRot = startRotation + (targetRotation - startRotation) * easeOutQuint(progress);
         onFrame(currentRot);
 
-        const currentIdx = getIndexUnderPointer(currentRot, items.length);
+        const currentIdx = getIndexUnderPointer(currentRot, n);
         if (currentIdx !== lastSliceIdx) {
           lastSliceIdx = currentIdx;
           playTickSound();
@@ -822,9 +964,9 @@ export default function App() {
         if (progress < 1) {
           requestAnimationFrame(step);
         } else {
-          const finalRot = currentRot % (Math.PI * 2);
-          const winIdx = getIndexUnderPointer(finalRot, items.length);
-          onComplete(finalRot, items[winIdx]);
+          let finalRot = currentRot % twoPi;
+          if (finalRot < 0) finalRot += twoPi;
+          onComplete(finalRot, items[winIdx], winIdx);
         }
       };
 
@@ -834,7 +976,7 @@ export default function App() {
   );
 
   /***************************************************************************
-   * 5. DERIVED DATA — TAB 1 (INVESTIGATORS & SMART ROLE BALANCE)
+   * 5. DERIVED DATA — TAB 1 (INVESTIGATORS & ROLE POOL)
    ***************************************************************************/
   const allInvestigators = useMemo(() => {
     const list: Investigator[] = [...INVESTIGATORS];
@@ -907,63 +1049,117 @@ export default function App() {
   const focusedInvestigator: DraftedInvestigator | null =
     focusedPartyIdx !== null ? drawnParty[focusedPartyIdx] : null;
 
-  // Smart Role Balance Engine
-  const allowedRolesInfo = useMemo(() => {
-    if (!smartRoleBalance) {
-      return { roles: [...ROLES], note: "" };
-    }
-    const others = drawnParty.filter((p) => p !== focusedInvestigator && p.assignedRole);
-    const counts: Record<RoleDef["key"], number> = {
-      Cluever: 0,
-      Fighter: 0,
-      Flex: 0,
-      Support: 0,
-    };
-    others.forEach((p) => {
+  /**
+   * Role Pool Calculator for a target player index:
+   * - Counts ALL already-assigned roles in the party EXCEPT the target player's own current role
+   *   (so re-spinning a player returns their own role to the pool, while spinning a new player
+   *   strictly excludes all already-taken/maxed roles!).
+   * - Supports 3 modes:
+   *   1. "smart"  -> Balanced caps (max 1 Support, max Cluever/Fighter, last-slot Clue/Enemy coverage)
+   *   2. "unique" -> Each role can only be drawn ONCE (removes every drawn role immediately)
+   *   3. "custom" -> Exact user-configured quota (0-4) per role; removes 1 slot each time a role is drawn!
+   */
+  const computeAllowedRolesForIdx = useCallback(
+    (party: DraftedInvestigator[], targetIdx: number | null) => {
+      const others = party.filter((p, idx) => idx !== targetIdx && p.assignedRole !== null);
+      const counts: Record<RoleKey, number> = {
+        Cluever: 0,
+        Fighter: 0,
+        Flex: 0,
+        Support: 0,
+      };
+      others.forEach((p) => {
+        if (p.assignedRole) counts[p.assignedRole.key]++;
+      });
+
+      if (roleMode === "unique") {
+        const remaining = ROLES.filter((r) => counts[r.key] === 0);
+        const takenNames = ROLES.filter((r) => counts[r.key] > 0).map((r) => r.label);
+        return {
+          roles: remaining,
+          note:
+            takenNames.length > 0
+              ? `Unique mode — already taken: ${takenNames.join(", ")}`
+              : "Unique mode — 1 of each role available",
+        };
+      }
+
+      if (roleMode === "custom") {
+        const slices: RoleDef[] = [];
+        const remainingParts: string[] = [];
+        ROLES.forEach((r) => {
+          const rem = Math.max(0, (customRoleQuotas[r.key] || 0) - counts[r.key]);
+          for (let i = 0; i < rem; i++) slices.push(r);
+          if ((customRoleQuotas[r.key] || 0) > 0) {
+            remainingParts.push(`${r.label}: ${rem}/${customRoleQuotas[r.key]}`);
+          }
+        });
+        return {
+          roles: slices,
+          note:
+            remainingParts.length > 0
+              ? `Remaining slots — ${remainingParts.join(" • ")}`
+              : "All custom role quotas set to 0",
+        };
+      }
+
+      // Default: "smart" (Smart Role Balance)
+      const maxSupport = 1;
+      const maxCluever = partySize <= 2 ? 1 : 2;
+      const maxFighter = partySize <= 2 ? 1 : 2;
+      const reasons: string[] = [];
+
+      let allowed = ROLES.filter((r) => {
+        if (r.key === "Support" && counts.Support >= maxSupport) {
+          reasons.push("Support maxed (1/1)");
+          return false;
+        }
+        if (r.key === "Cluever" && counts.Cluever >= maxCluever) {
+          reasons.push(`Cluever maxed (${maxCluever}/${maxCluever})`);
+          return false;
+        }
+        if (r.key === "Fighter" && counts.Fighter >= maxFighter) {
+          reasons.push(`Fighter maxed (${maxFighter}/${maxFighter})`);
+          return false;
+        }
+        return true;
+      });
+
+      const isLastSlot = others.length >= partySize - 1;
+      if (isLastSlot) {
+        const hasClueCapable = counts.Cluever > 0 || counts.Flex > 0;
+        const hasFightCapable = counts.Fighter > 0 || counts.Flex > 0;
+
+        if (!hasClueCapable && !hasFightCapable) {
+          allowed = allowed.filter((r) => r.key === "Flex");
+          reasons.push("Last slot requires Flex (Clue + Combat)");
+        } else if (!hasClueCapable) {
+          allowed = allowed.filter((r) => r.key === "Cluever" || r.key === "Flex");
+          reasons.push("Last slot guarantees Clue coverage");
+        } else if (!hasFightCapable && partySize >= 3) {
+          allowed = allowed.filter((r) => r.key === "Fighter" || r.key === "Flex");
+          reasons.push("Last slot guarantees Enemy coverage");
+        }
+      }
+
+      return { roles: allowed, note: reasons.join(" • ") };
+    },
+    [roleMode, customRoleQuotas, partySize]
+  );
+
+  const allowedRolesInfo = useMemo(
+    () => computeAllowedRolesForIdx(drawnParty, focusedPartyIdx),
+    [computeAllowedRolesForIdx, drawnParty, focusedPartyIdx]
+  );
+
+  // Also compute party-wide remaining role counts (for display in the Role Panel)
+  const partyRoleCounts = useMemo(() => {
+    const counts: Record<RoleKey, number> = { Cluever: 0, Fighter: 0, Flex: 0, Support: 0 };
+    drawnParty.forEach((p) => {
       if (p.assignedRole) counts[p.assignedRole.key]++;
     });
-
-    const maxSupport = 1;
-    const maxCluever = partySize <= 2 ? 1 : 2;
-    const maxFighter = partySize <= 2 ? 1 : 2;
-    const reasons: string[] = [];
-
-    let allowed = ROLES.filter((r) => {
-      if (r.key === "Support" && counts.Support >= maxSupport) {
-        reasons.push("Support capped (1/1)");
-        return false;
-      }
-      if (r.key === "Cluever" && counts.Cluever >= maxCluever) {
-        reasons.push(`Cluever capped (${maxCluever}/${maxCluever})`);
-        return false;
-      }
-      if (r.key === "Fighter" && counts.Fighter >= maxFighter) {
-        reasons.push(`Fighter capped (${maxFighter}/${maxFighter})`);
-        return false;
-      }
-      return true;
-    });
-
-    const isLastSlot = others.length >= partySize - 1;
-    if (isLastSlot) {
-      const hasClueCapable = counts.Cluever > 0 || counts.Flex > 0;
-      const hasFightCapable = counts.Fighter > 0 || counts.Flex > 0;
-
-      if (!hasClueCapable && !hasFightCapable) {
-        allowed = allowed.filter((r) => r.key === "Flex");
-        reasons.push("Last slot requires Flex (Clue + Combat coverage)");
-      } else if (!hasClueCapable) {
-        allowed = allowed.filter((r) => r.key === "Cluever" || r.key === "Flex");
-        reasons.push("Last slot guarantees Clue coverage (Cluever/Flex)");
-      } else if (!hasFightCapable && partySize >= 3) {
-        allowed = allowed.filter((r) => r.key === "Fighter" || r.key === "Flex");
-        reasons.push("Last slot guarantees Enemy coverage (Fighter/Flex)");
-      }
-    }
-
-    if (allowed.length === 0) allowed = [...ROLES];
-    return { roles: allowed, note: reasons.join(" • ") };
-  }, [smartRoleBalance, drawnParty, focusedInvestigator, partySize]);
+    return counts;
+  }, [drawnParty]);
 
   /***************************************************************************
    * 6. DERIVED DATA — TAB 2 (FULL CAMPAIGNS + RETURN TO + CUSTOM)
@@ -1082,14 +1278,20 @@ export default function App() {
   );
 
   /***************************************************************************
-   * 8. CANVAS RENDERERS & RESIZE OBSERVERS
+   * 8. CANVAS RENDERERS & RESIZE OBSERVERS (RESPECTING FROZEN LANDED STATE)
    ***************************************************************************/
   const renderInvWheelCanvas = useCallback(
-    (rot = invRotationRef.current) => {
+    (overrideItems?: Investigator[], overrideRot?: number, overrideHighlight?: number) => {
+      const items =
+        overrideItems ?? (frozenInvWheel ? frozenInvWheel.items : activeInvestigators);
+      const rot =
+        overrideRot ?? (frozenInvWheel ? frozenInvWheel.rotation : invRotationRef.current);
+      const hl = overrideHighlight ?? (frozenInvWheel ? frozenInvWheel.highlightIdx : -1);
+
       drawGenericWheel(
         invCanvasRef.current,
         invWrapperRef.current,
-        activeInvestigators,
+        items,
         rot,
         (inv, i) => {
           const meta = CLASS_META[inv.cls] || CLASS_META.Neutral;
@@ -1097,89 +1299,61 @@ export default function App() {
         },
         (inv) => inv.name,
         "NO INVESTIGATORS ACTIVE",
-        "Adjust filters or clear drafted party"
+        "Adjust filters or clear drafted party",
+        hl
       );
     },
-    [activeInvestigators]
+    [activeInvestigators, frozenInvWheel]
   );
 
   const renderRoleWheelCanvas = useCallback(
-    (rot = roleRotationRef.current) => {
-      const canvas = roleCanvasRef.current;
-      if (!canvas) return;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) return;
-
-      const size = 156;
-      const dpr = window.devicePixelRatio || 1;
-      const pixelSize = Math.round(size * dpr);
-      if (canvas.width !== pixelSize || canvas.height !== pixelSize) {
-        canvas.width = pixelSize;
-        canvas.height = pixelSize;
-      }
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, size, size);
-
-      const roles = allowedRolesInfo.roles;
-      const cx = size / 2;
-      const cy = size / 2;
-      const outerR = size / 2 - 2;
-      const wheelR = outerR - 4;
-      const sliceAngle = (Math.PI * 2) / roles.length;
-
-      ctx.beginPath();
-      ctx.arc(cx, cy, outerR, 0, Math.PI * 2);
-      ctx.fillStyle = "#b58d42";
-      ctx.fill();
-
-      roles.forEach((role, i) => {
-        const start = rot + i * sliceAngle;
-        const end = start + sliceAngle;
-        ctx.save();
-        ctx.beginPath();
-        ctx.moveTo(cx, cy);
-        ctx.arc(cx, cy, wheelR, start, end);
-        ctx.closePath();
-        ctx.fillStyle = role.color;
-        ctx.fill();
-        ctx.strokeStyle = "rgba(235, 210, 155, 0.45)";
-        ctx.lineWidth = 1.2;
-        ctx.stroke();
-
-        ctx.translate(cx, cy);
-        ctx.rotate(start + sliceAngle / 2);
-        ctx.textAlign = "right";
-        ctx.textBaseline = "middle";
-        ctx.font = "700 11px Inter, sans-serif";
-        ctx.fillStyle = "#fff9ee";
-        ctx.shadowColor = "rgba(0,0,0,0.85)";
-        ctx.shadowBlur = 2.5;
-        ctx.fillText(role.label, wheelR - 10, 0);
-        ctx.restore();
-      });
+    (overrideRoles?: RoleDef[], overrideRot?: number, overrideHighlight?: number) => {
+      const roles =
+        overrideRoles ?? (frozenRoleWheel ? frozenRoleWheel.items : allowedRolesInfo.roles);
+      const rot =
+        overrideRot ?? (frozenRoleWheel ? frozenRoleWheel.rotation : roleRotationRef.current);
+      const hl = overrideHighlight ?? (frozenRoleWheel ? frozenRoleWheel.highlightIdx : -1);
+      drawRoleWheelCanvasHelper(roleCanvasRef.current, roles, rot, hl);
     },
-    [allowedRolesInfo]
+    [allowedRolesInfo.roles, frozenRoleWheel]
   );
 
   const renderCampWheelCanvas = useCallback(
-    (rot = campRotationRef.current) => {
+    (overrideItems?: CampaignEntry[], overrideRot?: number, overrideHighlight?: number) => {
+      const items =
+        overrideItems ?? (frozenCampWheel ? frozenCampWheel.items : activeCampaigns);
+      const rot =
+        overrideRot ?? (frozenCampWheel ? frozenCampWheel.rotation : campRotationRef.current);
+      const hl = overrideHighlight ?? (frozenCampWheel ? frozenCampWheel.highlightIdx : -1);
+
       drawGenericWheel(
         campCanvasRef.current,
         campWrapperRef.current,
-        activeCampaigns,
+        items,
         rot,
         (c) => c.color,
         (c) => c.shortName,
         "NO CAMPAIGNS ACTIVE",
-        "Enable campaigns or clear history"
+        "Enable campaigns or clear history",
+        hl
       );
     },
-    [activeCampaigns]
+    [activeCampaigns, frozenCampWheel]
   );
 
   const renderLimWheelCanvas = useCallback(
-    (rot = limRotationRef.current) => {
-      const items = currentLimPool.length >= 3 ? [] : activeLimitedExpansions;
+    (overrideItems?: LimitedExpansion[], overrideRot?: number, overrideHighlight?: number) => {
+      const items =
+        overrideItems ??
+        (frozenLimWheel
+          ? frozenLimWheel.items
+          : currentLimPool.length >= 3
+          ? []
+          : activeLimitedExpansions);
+      const rot =
+        overrideRot ?? (frozenLimWheel ? frozenLimWheel.rotation : limRotationRef.current);
+      const hl = overrideHighlight ?? (frozenLimWheel ? frozenLimWheel.highlightIdx : -1);
+
       const emptyTitle =
         currentLimPool.length >= 3 ? "3 EXPANSIONS DRAFTED" : "NO EXPANSIONS AVAILABLE";
       const emptySub =
@@ -1195,13 +1369,13 @@ export default function App() {
         (e) => e.color,
         (e) => e.name,
         emptyTitle,
-        emptySub
+        emptySub,
+        hl
       );
     },
-    [currentLimPool, activeLimitedExpansions]
+    [currentLimPool, activeLimitedExpansions, frozenLimWheel]
   );
 
-  // Trigger canvas redraws whenever visible data or activeTab changes
   useEffect(() => {
     if (activeTab === "investigators") {
       renderInvWheelCanvas();
@@ -1220,7 +1394,6 @@ export default function App() {
     focusedInvestigator,
   ]);
 
-  // Responsive ResizeObserver for active canvases
   useEffect(() => {
     if (typeof ResizeObserver === "undefined") return;
     const ro = new ResizeObserver(() => {
@@ -1235,14 +1408,31 @@ export default function App() {
   }, [activeTab, renderInvWheelCanvas, renderCampWheelCanvas, renderLimWheelCanvas]);
 
   /***************************************************************************
-   * 9. SPIN ACTIONS
+   * 9. SPIN & MANUAL DRAFT ACTIONS
    ***************************************************************************/
+  const handleManualDraftInvestigator = (inv: Investigator) => {
+    if (isInvSpinning) return;
+    setFrozenInvWheel(null);
+    setFrozenRoleWheel(null);
+    const drafted: DraftedInvestigator = { ...inv, assignedRole: null };
+    setDrawnParty((prev) => {
+      const next = [...prev, drafted];
+      setSelectedPartyIdx(next.length - 1);
+      return next;
+    });
+    showToast(`Added ${inv.name} (${inv.cls}) to party — ready to spin their role!`, "success");
+  };
+
   const handleSpinInvestigator = () => {
     if (isInvSpinning) return;
     if (activeInvestigators.length === 0) {
       showToast("No investigators available! Adjust filters or clear your party.", "warn");
       return;
     }
+
+    // Clear previous landed freeze and spin the live active pool
+    setFrozenInvWheel(null);
+    setFrozenRoleWheel(null);
     setIsInvSpinning(true);
     const snapshotItems = [...activeInvestigators];
 
@@ -1254,12 +1444,17 @@ export default function App() {
       pointerEl: invPointerRef.current,
       onFrame: (rot) => {
         invRotationRef.current = rot;
-        renderInvWheelCanvas(rot);
+        renderInvWheelCanvas(snapshotItems, rot, -1);
       },
-      onComplete: (rot, winner) => {
+      onComplete: (rot, winner, winIdx) => {
         invRotationRef.current = rot;
         setIsInvSpinning(false);
         if (!winner) return;
+
+        // Lock visual wheel on the exact landed winner so pointer & highlight match 100%
+        setFrozenInvWheel({ items: snapshotItems, rotation: rot, highlightIdx: winIdx });
+        renderInvWheelCanvas(snapshotItems, rot, winIdx);
+
         playRevealChime();
         const drafted: DraftedInvestigator = { ...winner, assignedRole: null };
         setDrawnParty((prev) => {
@@ -1275,8 +1470,14 @@ export default function App() {
   const handleSpinRole = () => {
     if (isRoleSpinning || focusedPartyIdx === null || !focusedInvestigator) return;
     const roles = [...allowedRolesInfo.roles];
+    if (roles.length === 0) {
+      showToast("No roles available in the current Role Mode / Quotas!", "warn");
+      return;
+    }
+
     const targetIdx = focusedPartyIdx;
     const targetName = focusedInvestigator.name;
+    setFrozenRoleWheel(null);
     setIsRoleSpinning(true);
 
     animateWheelSpin({
@@ -1287,12 +1488,17 @@ export default function App() {
       pointerEl: rolePointerRef.current,
       onFrame: (rot) => {
         roleRotationRef.current = rot;
-        renderRoleWheelCanvas(rot);
+        renderRoleWheelCanvas(roles, rot, -1);
       },
-      onComplete: (rot, chosenRole) => {
+      onComplete: (rot, chosenRole, winIdx) => {
         roleRotationRef.current = rot;
         setIsRoleSpinning(false);
         if (!chosenRole) return;
+
+        // Freeze mini role wheel visually on the exact winning slice
+        setFrozenRoleWheel({ items: roles, rotation: rot, highlightIdx: winIdx });
+        renderRoleWheelCanvas(roles, rot, winIdx);
+
         playRevealChime();
         setDrawnParty((prev) =>
           prev.map((p, idx) => (idx === targetIdx ? { ...p, assignedRole: chosenRole } : p))
@@ -1302,12 +1508,39 @@ export default function App() {
     });
   };
 
+  // Assign random roles to ALL currently unassigned party members at once
+  const handleAutoAssignRemainingRoles = () => {
+    if (isRoleSpinning || drawnParty.length === 0) return;
+    const workingParty = drawnParty.map((p) => ({ ...p }));
+    let assignedCount = 0;
+
+    for (let i = 0; i < workingParty.length; i++) {
+      if (workingParty[i].assignedRole) continue;
+      const { roles } = computeAllowedRolesForIdx(workingParty, i);
+      if (roles.length === 0) break;
+      const pick = roles[Math.floor(Math.random() * roles.length)];
+      workingParty[i] = { ...workingParty[i], assignedRole: pick };
+      assignedCount++;
+    }
+
+    if (assignedCount === 0) {
+      showToast("All drafted investigators already have roles (or no role slots left).", "info");
+      return;
+    }
+    setFrozenRoleWheel(null);
+    setDrawnParty(workingParty);
+    playRevealChime();
+    showToast(`Randomly assigned roles to ${assignedCount} investigator(s)!`, "success");
+  };
+
   const handleSpinCampaign = () => {
     if (isCampSpinning) return;
     if (activeCampaigns.length === 0) {
       showToast("No campaigns available on the wheel!", "warn");
       return;
     }
+
+    setFrozenCampWheel(null);
     setIsCampSpinning(true);
     const snapshotItems = [...activeCampaigns];
 
@@ -1319,12 +1552,16 @@ export default function App() {
       pointerEl: campPointerRef.current,
       onFrame: (rot) => {
         campRotationRef.current = rot;
-        renderCampWheelCanvas(rot);
+        renderCampWheelCanvas(snapshotItems, rot, -1);
       },
-      onComplete: (rot, winner) => {
+      onComplete: (rot, winner, winIdx) => {
         campRotationRef.current = rot;
         setIsCampSpinning(false);
         if (!winner) return;
+
+        setFrozenCampWheel({ items: snapshotItems, rotation: rot, highlightIdx: winIdx });
+        renderCampWheelCanvas(snapshotItems, rot, winIdx);
+
         playRevealChime();
         setSelectedCampaign(winner);
         setDrawnCampaigns((prev) => [...prev, winner]);
@@ -1342,30 +1579,26 @@ export default function App() {
         resolve(null);
         return;
       }
+      setFrozenLimWheel(null);
       setIsLimSpinning(true);
+      const snapshotItems = [...availableItems];
+
       animateWheelSpin({
-        items: availableItems,
+        items: snapshotItems,
         startRotation: limRotationRef.current,
         durationMs,
         extraTurnsRange: [4, 6],
         pointerEl: limPointerRef.current,
         onFrame: (rot) => {
           limRotationRef.current = rot;
-          drawGenericWheel(
-            limCanvasRef.current,
-            limWrapperRef.current,
-            availableItems,
-            rot,
-            (e) => e.color,
-            (e) => e.name,
-            "NO EXPANSIONS",
-            ""
-          );
+          renderLimWheelCanvas(snapshotItems, rot, -1);
         },
-        onComplete: (rot, winner) => {
+        onComplete: (rot, winner, winIdx) => {
           limRotationRef.current = rot;
           setIsLimSpinning(false);
           if (winner) {
+            setFrozenLimWheel({ items: snapshotItems, rotation: rot, highlightIdx: winIdx });
+            renderLimWheelCanvas(snapshotItems, rot, winIdx);
             playRevealChime();
             if (limMode === "shared") {
               setLimSharedPool((prev) => [...prev, winner]);
@@ -1399,6 +1632,7 @@ export default function App() {
     let workingPool = [...currentLimPool];
     if (workingPool.length >= 3) {
       workingPool = [];
+      setFrozenLimWheel(null);
       if (limMode === "shared") {
         setLimSharedPool([]);
       } else {
@@ -1417,7 +1651,7 @@ export default function App() {
       if (remaining.length === 0) break;
       const won = await spinLimitedOnceInternal(remaining, 1800);
       if (won) workingPool.push(won);
-      await new Promise((r) => setTimeout(r, 320));
+      await new Promise((r) => setTimeout(r, 380));
     }
 
     const targetLabel =
@@ -1474,8 +1708,14 @@ export default function App() {
   };
 
   const applySnapshot = (snap: RestoreSnapshot) => {
+    setFrozenInvWheel(null);
+    setFrozenRoleWheel(null);
+    setFrozenCampWheel(null);
+    setFrozenLimWheel(null);
+
     if (snap.partySize) setPartySize(snap.partySize);
-    if (typeof snap.smartRoleBalance === "boolean") setSmartRoleBalance(snap.smartRoleBalance);
+    if (snap.roleMode) setRoleMode(snap.roleMode);
+    if (snap.customRoleQuotas) setCustomRoleQuotas(snap.customRoleQuotas);
     if (Array.isArray(snap.enabledEras)) {
       const valid = snap.enabledEras.filter(
         (e): e is "Chapter 1" | "Parallel" | "Chapter 2" =>
@@ -1513,7 +1753,8 @@ export default function App() {
     const snapshot: RestoreSnapshot = {
       savedAt,
       partySize,
-      smartRoleBalance,
+      roleMode,
+      customRoleQuotas,
       enabledEras,
       enabledClasses,
       includeSuzi,
@@ -1608,6 +1849,7 @@ export default function App() {
       if (newlyAdded.length > 0) {
         const merged = [...customInvestigators, ...newlyAdded];
         setCustomInvestigators(merged);
+        setFrozenInvWheel(null);
         localStorage.setItem(STORAGE_KEYS.CUSTOM_INV, JSON.stringify(merged));
         setSyncStatusMsg(`Imported ${newlyAdded.length} new investigator(s) from ArkhamDB!`);
         showToast(`Imported ${newlyAdded.length} new investigator(s)!`, "success");
@@ -1640,6 +1882,7 @@ export default function App() {
     };
     const updated = [...customInvestigators, nextInv];
     setCustomInvestigators(updated);
+    setFrozenInvWheel(null);
     localStorage.setItem(STORAGE_KEYS.CUSTOM_INV, JSON.stringify(updated));
     setNewInvName("");
     setNewInvSubtitle("");
@@ -1651,6 +1894,7 @@ export default function App() {
     e.preventDefault();
     const trimmed = customCampName.trim();
     if (!trimmed) return;
+    setFrozenCampWheel(null);
 
     if (editCampId) {
       const updated = customCampaigns.map((c) =>
@@ -1677,6 +1921,8 @@ export default function App() {
     const payload = {
       exportedAt: new Date().toISOString(),
       includeSuzi,
+      roleMode,
+      customRoleQuotas,
       customInvestigators,
       customCampaigns,
       limOwnedIds,
@@ -1708,13 +1954,18 @@ export default function App() {
   };
 
   const handleFactoryReset = () => {
+    setFrozenInvWheel(null);
+    setFrozenRoleWheel(null);
+    setFrozenCampWheel(null);
+    setFrozenLimWheel(null);
     setCustomInvestigators([]);
     setCustomCampaigns([]);
     localStorage.setItem(STORAGE_KEYS.CUSTOM_INV, "[]");
     localStorage.setItem(STORAGE_KEYS.CUSTOM_CAMP, "[]");
     setIncludeSuzi(false);
     setPartySize(4);
-    setSmartRoleBalance(true);
+    setRoleMode("smart");
+    setCustomRoleQuotas({ ...DEFAULT_CUSTOM_QUOTAS });
     setEnabledEras(["Chapter 1", "Parallel", "Chapter 2"]);
     setEnabledClasses([...CLASS_ORDER]);
     setManuallyExcludedIds([]);
@@ -1733,6 +1984,10 @@ export default function App() {
 
   const handleResetSession = () => {
     if (isInvSpinning || isCampSpinning || isLimSpinning) return;
+    setFrozenInvWheel(null);
+    setFrozenRoleWheel(null);
+    setFrozenCampWheel(null);
+    setFrozenLimWheel(null);
     setDrawnParty([]);
     setSelectedPartyIdx(null);
     setDrawnCampaigns([]);
@@ -1742,7 +1997,6 @@ export default function App() {
     showToast("Session reset: party, campaign & limited pools cleared.", "info");
   };
 
-  // Filtered roster search
   const filteredRoster = useMemo(() => {
     const q = rosterSearch.trim().toLowerCase();
     if (!q) return allInvestigators;
@@ -1755,10 +2009,25 @@ export default function App() {
     );
   }, [allInvestigators, rosterSearch]);
 
+  const manualPickerResults = useMemo(() => {
+    const q = manualPickerSearch.trim().toLowerCase();
+    const pool = allInvestigators.filter((inv) => !isExcludedByPartyRules(inv));
+    if (!q) return pool;
+    return pool.filter(
+      (inv) =>
+        inv.name.toLowerCase().includes(q) ||
+        inv.cls.toLowerCase().includes(q) ||
+        inv.expansion.toLowerCase().includes(q) ||
+        inv.era.toLowerCase().includes(q)
+    );
+  }, [allInvestigators, manualPickerSearch, isExcludedByPartyRules]);
+
   const tabLimBadgeText =
     limMode === "shared"
       ? `${limSharedPool.length}/3`
       : `${limPlayerPools.slice(0, partySize).filter((p) => p.length === 3).length}/${partySize}P`;
+
+  const unassignedPartyCount = drawnParty.filter((p) => !p.assignedRole).length;
 
   /***************************************************************************
    * 11. RENDER
@@ -1966,19 +2235,20 @@ export default function App() {
         {/* =================================================================== */}
         {activeTab === "investigators" && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            {/* LEFT COLUMN: Party Size, Balance, Era & Class Filters */}
+            {/* LEFT COLUMN: Party Size, Role Mode & Quotas, Era & Class Filters */}
             <section className="lg:col-span-3 space-y-5 order-2 lg:order-1">
-              {/* Party & Balance */}
-              <div className={`${PANEL_CLS} rounded-2xl p-4 sm:p-5 space-y-3.5`}>
+              {/* Party & Role Rules Panel */}
+              <div className={`${PANEL_CLS} rounded-2xl p-4 sm:p-5 space-y-4`}>
                 <div className="flex items-center justify-between">
                   <h2 className={`${cinzel.className} text-sm uppercase tracking-[0.18em] text-amber-300 font-semibold`}>
-                    Party &amp; Balance
+                    Party &amp; Role Rules
                   </h2>
                   <span className="text-[11px] font-mono text-amber-200/80">
                     {activeInvestigators.length}/{allInvestigators.length}
                   </span>
                 </div>
 
+                {/* Party Size Selector */}
                 <div>
                   <div className="text-xs text-slate-400 mb-2">Target Party Size</div>
                   <div className="grid grid-cols-3 gap-2">
@@ -1986,7 +2256,10 @@ export default function App() {
                       <button
                         key={sz}
                         type="button"
-                        onClick={() => setPartySize(sz)}
+                        onClick={() => {
+                          setPartySize(sz);
+                          setFrozenRoleWheel(null);
+                        }}
                         className={`py-2 rounded-xl border text-xs ${cinzel.className} font-bold transition cursor-pointer ${
                           partySize === sz
                             ? "bg-amber-950/50 border-amber-400/70 text-amber-100"
@@ -1999,13 +2272,115 @@ export default function App() {
                   </div>
                 </div>
 
-                <div className="pt-1">
-                  <ToggleSwitch
-                    checked={smartRoleBalance}
-                    onChange={setSmartRoleBalance}
-                    title="Smart Role Balance"
-                    description="Caps Support (max 1), Cluever/Fighter, & guarantees Clue + Enemy coverage."
-                  />
+                {/* Role Assignment Mode Selector (Smart | Unique | Custom Quotas) */}
+                <div>
+                  <div className="text-xs text-slate-400 mb-2">Role Wheel Mode</div>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {[
+                      { key: "smart" as RoleMode, label: "Smart" },
+                      { key: "unique" as RoleMode, label: "Unique" },
+                      { key: "custom" as RoleMode, label: "Custom" },
+                    ].map((m) => (
+                      <button
+                        key={m.key}
+                        type="button"
+                        disabled={isRoleSpinning}
+                        onClick={() => {
+                          setRoleMode(m.key);
+                          setFrozenRoleWheel(null);
+                        }}
+                        className={`py-2 rounded-xl border text-[11px] ${cinzel.className} font-bold transition cursor-pointer ${
+                          roleMode === m.key
+                            ? "bg-emerald-950/55 border-emerald-400/70 text-emerald-100"
+                            : "bg-[#0b0e14]/80 border-slate-800 text-slate-400 hover:border-slate-600"
+                        }`}
+                      >
+                        {m.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Mode description / Custom Quotas Editor */}
+                  {roleMode === "smart" && (
+                    <div className="mt-2.5 p-2.5 rounded-xl bg-[#0a0e15] border border-slate-800 text-[11px] text-slate-400 leading-relaxed">
+                      Auto-caps <strong className="text-amber-200">Support (max 1)</strong>, Cluever/Fighter by party size, &amp; guarantees Clue + Enemy coverage on the last slot.
+                    </div>
+                  )}
+
+                  {roleMode === "unique" && (
+                    <div className="mt-2.5 p-2.5 rounded-xl bg-[#0a0e15] border border-slate-800 text-[11px] text-slate-400 leading-relaxed">
+                      <strong className="text-amber-200">No Repeat Roles:</strong> Each role (Cluever, Fighter, Flex, Support) can only be drawn once and is removed after being spun.
+                    </div>
+                  )}
+
+                  {roleMode === "custom" && (
+                    <div className="mt-2.5 p-3 rounded-xl bg-[#0a0e15] border border-amber-500/25 space-y-2">
+                      <div className="flex items-center justify-between text-[10px] uppercase tracking-wider text-amber-300/90 font-semibold">
+                        <span>Custom Role Slots</span>
+                        <span className="font-mono text-slate-400">
+                          Total: {Object.values(customRoleQuotas).reduce((a, b) => a + b, 0)}
+                        </span>
+                      </div>
+                      {ROLES.map((r) => {
+                        const qty = customRoleQuotas[r.key] || 0;
+                        const used = partyRoleCounts[r.key] || 0;
+                        return (
+                          <div key={r.key} className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span
+                                className="w-2.5 h-2.5 rounded-full shrink-0"
+                                style={{ backgroundColor: r.color, opacity: qty > 0 ? 1 : 0.3 }}
+                              />
+                              <span className={`text-xs font-medium ${qty > 0 ? "text-amber-50" : "text-slate-500 line-through"}`}>
+                                {r.label}
+                              </span>
+                              {used > 0 && (
+                                <span className="text-[10px] font-mono text-slate-500">
+                                  ({used} used)
+                                </span>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                disabled={isRoleSpinning || qty <= 0}
+                                onClick={() => {
+                                  setFrozenRoleWheel(null);
+                                  setCustomRoleQuotas((prev) => ({
+                                    ...prev,
+                                    [r.key]: Math.max(0, (prev[r.key] || 0) - 1),
+                                  }));
+                                }}
+                                className="w-6 h-6 rounded-md bg-slate-800 hover:bg-slate-700 disabled:opacity-35 text-amber-200 text-xs font-bold cursor-pointer"
+                              >
+                                −
+                              </button>
+                              <span className="w-4 text-center text-xs font-mono text-amber-100">
+                                {qty}
+                              </span>
+                              <button
+                                type="button"
+                                disabled={isRoleSpinning || qty >= 4}
+                                onClick={() => {
+                                  setFrozenRoleWheel(null);
+                                  setCustomRoleQuotas((prev) => ({
+                                    ...prev,
+                                    [r.key]: Math.min(4, (prev[r.key] || 0) + 1),
+                                  }));
+                                }}
+                                className="w-6 h-6 rounded-md bg-slate-800 hover:bg-slate-700 disabled:opacity-35 text-amber-200 text-xs font-bold cursor-pointer"
+                              >
+                                +
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                      <div className="text-[10px] text-slate-500 pt-1">
+                        Set to 0 to exclude a role. Each drawn role consumes 1 slot.
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -2019,6 +2394,7 @@ export default function App() {
                     type="button"
                     onClick={() => {
                       if (isInvSpinning) return;
+                      setFrozenInvWheel(null);
                       setEnabledEras((prev) =>
                         prev.length === ERA_ORDER.length ? [] : [...ERA_ORDER]
                       );
@@ -2041,6 +2417,7 @@ export default function App() {
                         type="button"
                         onClick={() => {
                           if (isInvSpinning) return;
+                          setFrozenInvWheel(null);
                           setEnabledEras((prev) =>
                             prev.includes(eraKey)
                               ? prev.filter((e) => e !== eraKey)
@@ -2086,6 +2463,7 @@ export default function App() {
                     type="button"
                     onClick={() => {
                       if (isInvSpinning) return;
+                      setFrozenInvWheel(null);
                       const next = !includeSuzi;
                       setIncludeSuzi(next);
                       showToast(
@@ -2148,6 +2526,7 @@ export default function App() {
                     type="button"
                     onClick={() => {
                       if (isInvSpinning) return;
+                      setFrozenInvWheel(null);
                       setEnabledClasses((prev) =>
                         prev.length === CLASS_ORDER.length ? [] : [...CLASS_ORDER]
                       );
@@ -2169,6 +2548,7 @@ export default function App() {
                         type="button"
                         onClick={() => {
                           if (isInvSpinning) return;
+                          setFrozenInvWheel(null);
                           setEnabledClasses((prev) =>
                             prev.includes(clsKey)
                               ? prev.filter((c) => c !== clsKey)
@@ -2212,21 +2592,30 @@ export default function App() {
                 </h2>
                 <ToggleSwitch
                   checked={ruleNoRepeat}
-                  onChange={setRuleNoRepeat}
+                  onChange={(v) => {
+                    setFrozenInvWheel(null);
+                    setRuleNoRepeat(v);
+                  }}
                   disabled={isInvSpinning}
                   title="No Repeat Investigators"
                   description="Remove the selected investigator after each spin."
                 />
                 <ToggleSwitch
                   checked={ruleUniqueCharacter}
-                  onChange={setRuleUniqueCharacter}
+                  onChange={(v) => {
+                    setFrozenInvWheel(null);
+                    setRuleUniqueCharacter(v);
+                  }}
                   disabled={isInvSpinning}
                   title="Unique Character"
                   description="Exclude Parallel / Ch. 1 / Ch. 2 versions of the same character."
                 />
                 <ToggleSwitch
                   checked={ruleUniqueClass}
-                  onChange={setRuleUniqueClass}
+                  onChange={(v) => {
+                    setFrozenInvWheel(null);
+                    setRuleUniqueClass(v);
+                  }}
                   disabled={isInvSpinning}
                   title="Unique Class per Party"
                   description="Remove the entire class after a spin."
@@ -2234,7 +2623,7 @@ export default function App() {
               </div>
             </section>
 
-            {/* CENTER COLUMN: Investigator Wheel + Spotlight & Role Mini-Wheel */}
+            {/* CENTER COLUMN: Investigator Wheel + Manual Picker + Spotlight & Role Mini-Wheel */}
             <section className="lg:col-span-6 flex flex-col items-center order-1 lg:order-2">
               <div
                 className="w-full max-w-[560px] aspect-square mx-auto flex items-center justify-center relative my-1"
@@ -2289,13 +2678,13 @@ export default function App() {
                 </button>
               </div>
 
-              {/* Action Buttons */}
-              <div className="w-full max-w-[540px] flex flex-wrap items-center justify-center gap-3 mt-4">
+              {/* Action Buttons (Spin | Shuffle | Pick Manually) */}
+              <div className="w-full max-w-[560px] flex flex-wrap items-center justify-center gap-2.5 mt-4">
                 <button
                   type="button"
                   disabled={isInvSpinning || activeInvestigators.length === 0}
                   onClick={handleSpinInvestigator}
-                  className={`${SPIN_BTN_CLS} ${cinzel.className} font-bold uppercase tracking-[0.18em] text-sm sm:text-base px-8 py-3.5 rounded-xl flex items-center gap-2.5 cursor-pointer flex-1 sm:flex-none justify-center min-w-[220px]`}
+                  className={`${SPIN_BTN_CLS} ${cinzel.className} font-bold uppercase tracking-[0.16em] text-sm px-7 py-3.5 rounded-xl flex items-center gap-2 cursor-pointer flex-1 sm:flex-none justify-center min-w-[205px]`}
                 >
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9" />
@@ -2307,6 +2696,7 @@ export default function App() {
                   type="button"
                   disabled={isInvSpinning || activeInvestigators.length <= 1}
                   onClick={() => {
+                    setFrozenInvWheel(null);
                     const arr = orderedInvestigators.map((i) => i.id);
                     for (let i = arr.length - 1; i > 0; i--) {
                       const j = Math.floor(Math.random() * (i + 1));
@@ -2315,14 +2705,98 @@ export default function App() {
                     setInvOrder(arr);
                     showToast("Investigator wheel shuffled.", "info");
                   }}
-                  className={`px-5 py-3.5 rounded-xl ${PANEL_CLS} hover:border-amber-400/60 text-amber-100 text-sm font-medium flex items-center gap-2 transition cursor-pointer disabled:opacity-45`}
+                  className={`px-4 py-3.5 rounded-xl ${PANEL_CLS} hover:border-amber-400/60 text-amber-100 text-xs sm:text-sm font-medium flex items-center gap-2 transition cursor-pointer disabled:opacity-45`}
                 >
                   <svg className="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5" />
                   </svg>
                   <span>Shuffle</span>
                 </button>
+
+                <button
+                  type="button"
+                  disabled={isInvSpinning}
+                  onClick={() => setIsManualPickerOpen((prev) => !prev)}
+                  className={`px-4 py-3.5 rounded-xl border text-xs sm:text-sm font-medium flex items-center gap-1.5 transition cursor-pointer ${
+                    isManualPickerOpen
+                      ? "bg-amber-950/60 border-amber-400/70 text-amber-100"
+                      : `${PANEL_CLS} hover:border-amber-400/60 text-amber-200`
+                  }`}
+                  title="Pick an investigator manually to spin only their role"
+                >
+                  <svg className="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+                  </svg>
+                  <span>Pick Manually</span>
+                </button>
               </div>
+
+              {/* Manual Investigator Picker Drawer (Point 6) */}
+              {isManualPickerOpen && (
+                <div className={`w-full max-w-[560px] mt-3 ${PANEL_CLS} rounded-2xl p-4 border-amber-400/45`}>
+                  <div className="flex items-center justify-between mb-2">
+                    <div>
+                      <div className={`${cinzel.className} text-xs uppercase tracking-[0.18em] text-amber-300 font-semibold`}>
+                        Pick Investigator Manually (Randomize Role Only)
+                      </div>
+                      <div className="text-[11px] text-slate-400">
+                        Select your pre-chosen investigator to add them directly to Drafted Party.
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setIsManualPickerOpen(false)}
+                      className="text-xs text-slate-400 hover:text-amber-100 px-2 py-1 cursor-pointer"
+                    >
+                      Close
+                    </button>
+                  </div>
+                  <input
+                    type="text"
+                    value={manualPickerSearch}
+                    onChange={(e) => setManualPickerSearch(e.target.value)}
+                    placeholder="Type investigator name (e.g. Daisy, Zoey, Parallel)..."
+                    className="w-full mb-2.5 bg-[#090c11] border border-amber-500/30 focus:border-amber-400 rounded-xl px-3.5 py-2 text-xs sm:text-sm text-amber-50 placeholder-slate-500 outline-none"
+                  />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-[180px] overflow-y-auto pr-1">
+                    {manualPickerResults.length === 0 ? (
+                      <div className="col-span-full text-xs text-slate-500 italic py-3 text-center">
+                        No available investigators match your search.
+                      </div>
+                    ) : (
+                      manualPickerResults.slice(0, 40).map((inv) => {
+                        const meta = CLASS_META[inv.cls];
+                        return (
+                          <button
+                            key={inv.id}
+                            type="button"
+                            onClick={() => handleManualDraftInvestigator(inv)}
+                            className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg bg-[#0d121b] hover:bg-amber-950/35 border border-slate-800 hover:border-amber-400/50 text-left transition cursor-pointer"
+                          >
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span
+                                className="w-2.5 h-2.5 rounded-full shrink-0"
+                                style={{ backgroundColor: meta.color }}
+                              />
+                              <div className="min-w-0">
+                                <div className="text-xs font-semibold text-amber-50 truncate">
+                                  {inv.name}
+                                </div>
+                                <div className="text-[10px] text-slate-400 truncate">
+                                  {inv.cls} • {inv.era}
+                                </div>
+                              </div>
+                            </div>
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/30 shrink-0">
+                              + Add
+                            </span>
+                          </button>
+                        );
+                      })
+                    )}
+                  </div>
+                </div>
+              )}
 
               {/* Result Spotlight + Mini Role Wheel */}
               <div className={`w-full max-w-[560px] mt-5 ${PANEL_CLS} rounded-2xl p-5 border-amber-400/35`}>
@@ -2332,7 +2806,7 @@ export default function App() {
                       Awaiting the Mythos
                     </div>
                     <div className="text-xs sm:text-sm text-slate-400">
-                      Spin the wheel to summon an investigator, then spin their balanced role.
+                      Spin the wheel or click <strong className="text-amber-200">Pick Manually</strong> to summon an investigator, then spin their role.
                     </div>
                   </div>
                 ) : (
@@ -2412,10 +2886,10 @@ export default function App() {
                           />
                           <button
                             type="button"
-                            disabled={isRoleSpinning}
+                            disabled={isRoleSpinning || allowedRolesInfo.roles.length === 0}
                             onClick={handleSpinRole}
                             aria-label="Spin Role Wheel"
-                            className={`absolute z-10 w-9 h-9 rounded-full bg-[#121824] border border-amber-300/80 text-[8px] ${cinzel.className} font-bold text-amber-200 tracking-wider hover:enabled:scale-105 active:enabled:scale-95 transition cursor-pointer shadow-lg`}
+                            className={`absolute z-10 w-9 h-9 rounded-full bg-[#121824] border border-amber-300/80 text-[8px] ${cinzel.className} font-bold text-amber-200 tracking-wider hover:enabled:scale-105 active:enabled:scale-95 disabled:opacity-45 transition cursor-pointer shadow-lg`}
                           >
                             ROLE
                           </button>
@@ -2426,14 +2900,12 @@ export default function App() {
                             <span className={`${cinzel.className} text-xs uppercase tracking-[0.2em] text-amber-400/90 font-semibold`}>
                               Assign Investigator Role
                             </span>
-                            <span
-                              className={`text-[10px] px-2 py-0.5 rounded-full border ${
-                                smartRoleBalance
-                                  ? "bg-emerald-950/70 text-emerald-300 border-emerald-500/35"
-                                  : "bg-slate-800 text-slate-400 border-slate-700"
-                              }`}
-                            >
-                              {smartRoleBalance ? "Smart Balance ON" : "Smart Balance OFF"}
+                            <span className="text-[10px] px-2 py-0.5 rounded-full border bg-emerald-950/70 text-emerald-300 border-emerald-500/35">
+                              {roleMode === "smart"
+                                ? "Smart Balance"
+                                : roleMode === "unique"
+                                ? "Unique Roles"
+                                : "Custom Quotas"}
                             </span>
                           </div>
 
@@ -2446,17 +2918,28 @@ export default function App() {
                                 </strong>{" "}
                                 — <span>{focusedInvestigator.assignedRole.desc}</span>
                               </>
+                            ) : allowedRolesInfo.roles.length === 0 ? (
+                              <span className="text-red-300">
+                                No roles remaining. Adjust quotas or clear a player&apos;s role.
+                              </span>
                             ) : (
                               <>
-                                Available roles:{" "}
-                                {allowedRolesInfo.roles.map((r, i) => (
-                                  <React.Fragment key={r.key}>
-                                    {i > 0 && ", "}
-                                    <span className="font-medium" style={{ color: r.badgeText }}>
-                                      {r.label}
-                                    </span>
-                                  </React.Fragment>
-                                ))}
+                                Available pool:{" "}
+                                {Array.from(new Set(allowedRolesInfo.roles.map((r) => r.key))).map(
+                                  (rk, i) => {
+                                    const r = ROLES.find((x) => x.key === rk)!;
+                                    const cnt = allowedRolesInfo.roles.filter((x) => x.key === rk).length;
+                                    return (
+                                      <React.Fragment key={rk}>
+                                        {i > 0 && ", "}
+                                        <span className="font-medium" style={{ color: r.badgeText }}>
+                                          {r.label}
+                                          {cnt > 1 ? ` ×${cnt}` : ""}
+                                        </span>
+                                      </React.Fragment>
+                                    );
+                                  }
+                                )}
                                 .
                               </>
                             )}
@@ -2464,19 +2947,37 @@ export default function App() {
 
                           {allowedRolesInfo.note && (
                             <div className="text-[11px] text-amber-300/80 mt-1">
-                              Balance filter: {allowedRolesInfo.note}
+                              {allowedRolesInfo.note}
                             </div>
                           )}
 
                           <div className="mt-3 flex flex-wrap items-center justify-center sm:justify-start gap-2">
                             <button
                               type="button"
-                              disabled={isRoleSpinning}
+                              disabled={isRoleSpinning || allowedRolesInfo.roles.length === 0}
                               onClick={handleSpinRole}
                               className={`${SPIN_BTN_CLS} ${cinzel.className} font-bold uppercase tracking-[0.14em] text-xs px-4 py-2 rounded-lg cursor-pointer`}
                             >
-                              Spin Role
+                              {focusedInvestigator.assignedRole ? "Re-Spin Role" : "Spin Role"}
                             </button>
+                            {focusedInvestigator.assignedRole && (
+                              <button
+                                type="button"
+                                disabled={isRoleSpinning}
+                                onClick={() => {
+                                  if (focusedPartyIdx === null) return;
+                                  setFrozenRoleWheel(null);
+                                  setDrawnParty((prev) =>
+                                    prev.map((p, i) =>
+                                      i === focusedPartyIdx ? { ...p, assignedRole: null } : p
+                                    )
+                                  );
+                                }}
+                                className="text-xs px-3 py-2 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-300 border border-slate-700 transition cursor-pointer"
+                              >
+                                Clear Role
+                              </button>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -2486,7 +2987,7 @@ export default function App() {
               </div>
             </section>
 
-            {/* RIGHT COLUMN: Drafted Party & Roster Explorer */}
+            {/* RIGHT COLUMN: Drafted Party & Roster Manager */}
             <section className="lg:col-span-3 space-y-5 order-3">
               {/* Drafted Party */}
               <div className={`${PANEL_CLS} rounded-2xl p-4 sm:p-5`}>
@@ -2523,6 +3024,8 @@ export default function App() {
                       type="button"
                       onClick={() => {
                         if (isInvSpinning) return;
+                        setFrozenInvWheel(null);
+                        setFrozenRoleWheel(null);
                         setDrawnParty([]);
                         setSelectedPartyIdx(null);
                         showToast("Drafted party cleared.", "info");
@@ -2533,6 +3036,18 @@ export default function App() {
                     </button>
                   </div>
                 </div>
+
+                {/* Quick Randomize All Unassigned Roles button (great for manual investigator picks!) */}
+                {unassignedPartyCount > 0 && (
+                  <button
+                    type="button"
+                    disabled={isRoleSpinning}
+                    onClick={handleAutoAssignRemainingRoles}
+                    className="w-full mb-3 py-2 px-3 rounded-xl bg-emerald-950/50 hover:bg-emerald-900/60 border border-emerald-400/40 text-emerald-200 text-xs font-medium transition cursor-pointer"
+                  >
+                    Randomize {unassignedPartyCount} Unassigned Role{unassignedPartyCount > 1 ? "s" : ""}
+                  </button>
+                )}
 
                 <div className="space-y-2 max-h-[260px] overflow-y-auto pr-1">
                   {drawnParty.length === 0 ? (
@@ -2546,7 +3061,10 @@ export default function App() {
                       return (
                         <div
                           key={`${inv.id}-${idx}`}
-                          onClick={() => setSelectedPartyIdx(idx)}
+                          onClick={() => {
+                            setSelectedPartyIdx(idx);
+                            setFrozenRoleWheel(null);
+                          }}
                           style={{ borderLeft: `3px solid ${meta.color}` }}
                           className={`flex items-center justify-between gap-2 px-3 py-2 rounded-xl border transition cursor-pointer ${
                             isFocused
@@ -2586,6 +3104,8 @@ export default function App() {
                             onClick={(e) => {
                               e.stopPropagation();
                               if (isInvSpinning) return;
+                              setFrozenInvWheel(null);
+                              setFrozenRoleWheel(null);
                               setDrawnParty((prev) => prev.filter((_, i) => i !== idx));
                               setSelectedPartyIdx(null);
                               showToast(`Restored ${inv.name} to the pool.`, "info");
@@ -2604,13 +3124,16 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Roster Manager */}
+              {/* Roster Manager (Exclude from wheel OR +Draft directly!) */}
               <div className={`${PANEL_CLS} rounded-2xl p-4 sm:p-5`}>
-                <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center justify-between mb-2">
                   <h2 className={`${cinzel.className} text-sm uppercase tracking-[0.18em] text-amber-300 font-semibold`}>
                     Roster Manager
                   </h2>
                   <span className="text-[11px] text-slate-400">{filteredRoster.length} shown</span>
+                </div>
+                <div className="text-[10px] text-slate-500 mb-2.5">
+                  Click a row to exclude/include on wheel, or click <strong className="text-amber-300">+</strong> to pick manually.
                 </div>
                 <input
                   type="text"
@@ -2635,32 +3158,35 @@ export default function App() {
                       const isActive = eraOn && clsOn && !partyBlocked && !manualOff;
 
                       return (
-                        <button
+                        <div
                           key={inv.id}
-                          type="button"
-                          onClick={() => {
-                            if (isInvSpinning) return;
-                            if (partyBlocked) {
-                              showToast("Remove this investigator from Drafted Party first.", "info");
-                              return;
-                            }
-                            if (!eraOn || !clsOn) {
-                              showToast(`Enable ${inv.era} & ${inv.cls} filters first.`, "info");
-                              return;
-                            }
-                            setManuallyExcludedIds((prev) =>
-                              prev.includes(inv.id)
-                                ? prev.filter((x) => x !== inv.id)
-                                : [...prev, inv.id]
-                            );
-                          }}
-                          className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-left transition cursor-pointer border ${
+                          className={`w-full flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-lg transition border ${
                             isActive
                               ? "bg-[#0d121b] border-slate-800/80 hover:border-amber-500/40 text-amber-50"
                               : "bg-[#080a0f] border-transparent text-slate-500 opacity-65 hover:opacity-90"
                           }`}
                         >
-                          <div className="flex items-center gap-2 min-w-0">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (isInvSpinning) return;
+                              if (partyBlocked) {
+                                showToast("Remove this investigator from Drafted Party first.", "info");
+                                return;
+                              }
+                              if (!eraOn || !clsOn) {
+                                showToast(`Enable ${inv.era} & ${inv.cls} filters first.`, "info");
+                                return;
+                              }
+                              setFrozenInvWheel(null);
+                              setManuallyExcludedIds((prev) =>
+                                prev.includes(inv.id)
+                                  ? prev.filter((x) => x !== inv.id)
+                                  : [...prev, inv.id]
+                              );
+                            }}
+                            className="flex items-center gap-2 min-w-0 flex-1 text-left cursor-pointer"
+                          >
                             <span
                               className="w-2.5 h-2.5 rounded-full shrink-0"
                               style={{ backgroundColor: meta.color }}
@@ -2673,17 +3199,23 @@ export default function App() {
                                 {inv.expansion}
                               </div>
                             </div>
-                          </div>
+                          </button>
+
                           {partyBlocked ? (
                             <span className="text-[9px] uppercase px-1.5 py-0.5 rounded bg-amber-950/70 text-amber-300 shrink-0">
                               Drafted
                             </span>
-                          ) : !eraOn || !clsOn ? (
-                            <span className="text-[9px] uppercase px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 shrink-0">
-                              Filtered
-                            </span>
-                          ) : null}
-                        </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => handleManualDraftInvestigator(inv)}
+                              title={`Pick ${inv.name} manually`}
+                              className="px-2 py-0.5 rounded bg-amber-500/15 hover:bg-amber-500/35 text-amber-300 border border-amber-400/30 text-[11px] font-bold transition cursor-pointer shrink-0"
+                            >
+                              +
+                            </button>
+                          )}
+                        </div>
                       );
                     })
                   )}
@@ -2707,6 +3239,7 @@ export default function App() {
                 <ToggleSwitch
                   checked={campSplitReturn}
                   onChange={(next) => {
+                    setFrozenCampWheel(null);
                     setCampSplitReturn(next);
                     showToast(
                       next
@@ -2721,7 +3254,10 @@ export default function App() {
                 />
                 <ToggleSwitch
                   checked={campNoRepeat}
-                  onChange={setCampNoRepeat}
+                  onChange={(next) => {
+                    setFrozenCampWheel(null);
+                    setCampNoRepeat(next);
+                  }}
                   disabled={isCampSpinning}
                   title="No Repeat Campaigns"
                   description="Exclude drawn campaigns from subsequent spins this session."
@@ -2814,6 +3350,7 @@ export default function App() {
                           <button
                             type="button"
                             onClick={() => {
+                              setFrozenCampWheel(null);
                               const next = customCampaigns.filter((x) => x.id !== cc.id);
                               setCustomCampaigns(next);
                               localStorage.setItem(STORAGE_KEYS.CUSTOM_CAMP, JSON.stringify(next));
@@ -2903,6 +3440,7 @@ export default function App() {
                   type="button"
                   disabled={isCampSpinning || activeCampaigns.length <= 1}
                   onClick={() => {
+                    setFrozenCampWheel(null);
                     const arr = orderedCampaigns.map((c) => c.id);
                     for (let i = arr.length - 1; i > 0; i--) {
                       const j = Math.floor(Math.random() * (i + 1));
@@ -2962,6 +3500,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => {
+                      setFrozenCampWheel(null);
                       setDrawnCampaigns([]);
                       setSelectedCampaign(null);
                       showToast("Campaign session history cleared.", "info");
@@ -2993,6 +3532,7 @@ export default function App() {
                         <button
                           type="button"
                           onClick={() => {
+                            setFrozenCampWheel(null);
                             const next = drawnCampaigns.filter((_, i) => i !== idx);
                             setDrawnCampaigns(next);
                             if (selectedCampaign === c) {
@@ -3037,6 +3577,7 @@ export default function App() {
                             showToast("Clear Session History to restore drawn campaigns.", "info");
                             return;
                           }
+                          setFrozenCampWheel(null);
                           setCampExcludedIds((prev) =>
                             prev.includes(c.id) ? prev.filter((x) => x !== c.id) : [...prev, c.id]
                           );
@@ -3085,7 +3626,10 @@ export default function App() {
                   <button
                     type="button"
                     disabled={isLimSpinning}
-                    onClick={() => setLimMode("individual")}
+                    onClick={() => {
+                      setFrozenLimWheel(null);
+                      setLimMode("individual");
+                    }}
                     className={`py-2.5 px-2 rounded-xl border text-xs ${cinzel.className} font-bold transition cursor-pointer ${
                       limMode === "individual"
                         ? "bg-amber-950/50 border-amber-400/70 text-amber-100"
@@ -3097,7 +3641,10 @@ export default function App() {
                   <button
                     type="button"
                     disabled={isLimSpinning}
-                    onClick={() => setLimMode("shared")}
+                    onClick={() => {
+                      setFrozenLimWheel(null);
+                      setLimMode("shared");
+                    }}
                     className={`py-2.5 px-2 rounded-xl border text-xs ${cinzel.className} font-bold transition cursor-pointer ${
                       limMode === "shared"
                         ? "bg-amber-950/50 border-amber-400/70 text-amber-100"
@@ -3126,13 +3673,14 @@ export default function App() {
                   <button
                     type="button"
                     disabled={isLimSpinning}
-                    onClick={() =>
+                    onClick={() => {
+                      setFrozenLimWheel(null);
                       setLimOwnedIds((prev) =>
                         prev.length === LIMITED_EXPANSIONS.length
                           ? []
                           : LIMITED_EXPANSIONS.map((e) => e.id)
-                      )
-                    }
+                      );
+                    }}
                     className="text-[11px] text-amber-400/80 hover:text-amber-200 underline cursor-pointer"
                   >
                     All
@@ -3149,13 +3697,14 @@ export default function App() {
                         key={exp.id}
                         type="button"
                         disabled={isLimSpinning}
-                        onClick={() =>
+                        onClick={() => {
+                          setFrozenLimWheel(null);
                           setLimOwnedIds((prev) =>
                             prev.includes(exp.id)
                               ? prev.filter((x) => x !== exp.id)
                               : [...prev, exp.id]
-                          )
-                        }
+                          );
+                        }}
                         className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-left transition cursor-pointer border ${
                           owned
                             ? "bg-[#0d121b] border-slate-800 hover:border-amber-500/40 text-amber-50"
@@ -3195,7 +3744,10 @@ export default function App() {
                         key={idx}
                         type="button"
                         disabled={isLimSpinning}
-                        onClick={() => setLimActivePlayerIdx(idx)}
+                        onClick={() => {
+                          setFrozenLimWheel(null);
+                          setLimActivePlayerIdx(idx);
+                        }}
                         className={`px-3 py-1.5 rounded-xl border text-xs font-medium transition cursor-pointer flex items-center gap-1.5 ${
                           isSelected
                             ? "bg-amber-950/60 border-amber-400/70 text-amber-100"
@@ -3294,6 +3846,7 @@ export default function App() {
                   type="button"
                   disabled={isLimSpinning}
                   onClick={() => {
+                    setFrozenLimWheel(null);
                     if (limMode === "shared") setLimSharedPool([]);
                     else {
                       setLimPlayerPools((prev) =>
@@ -3383,6 +3936,7 @@ export default function App() {
                     type="button"
                     disabled={isLimSpinning}
                     onClick={() => {
+                      setFrozenLimWheel(null);
                       setLimSharedPool([]);
                       setLimPlayerPools([[], [], [], []]);
                       showToast("All Limited Pools cleared.", "info");
@@ -3419,7 +3973,11 @@ export default function App() {
                       return (
                         <div
                           key={idx}
-                          onClick={() => !isLimSpinning && setLimActivePlayerIdx(idx)}
+                          onClick={() => {
+                            if (isLimSpinning) return;
+                            setFrozenLimWheel(null);
+                            setLimActivePlayerIdx(idx);
+                          }}
                           className={`p-3 rounded-xl border space-y-1 transition cursor-pointer ${
                             isSel
                               ? "bg-amber-950/25 border-amber-400/50"
