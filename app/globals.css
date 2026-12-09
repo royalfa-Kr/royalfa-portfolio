@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
 /* 1. Definimos nuestra paleta de colores y fuentes aquí mismo */
+/* stylelint-disable-next-line at-rule-no-unknown */
 @theme {
   --color-base-dark: #0f1115;
   --color-base-surface: #1a1d24;

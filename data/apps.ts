@@ -203,7 +203,17 @@ export const appsData: AppItem[] = [
     url: "/apps/tools/mercadojuegos",
     techStack: ["Next.js", "React", "comercio"]
   },
-  
+  {
+    id: "Limites Laterales",
+    title: "Límites Laterales",
+    description: "Herramienta visual para explorar y entender los conceptos de límites laterales en cálculo.",
+    category: "educativas",
+    subject: "Matemáticas",
+    status: "Publicada", // O "En desarrollo" si prefieres marcarlo así
+    isExternal: false,
+    url: "/apps/educativas/matematicas/limites",
+    techStack: ["Next.js", "React", "Matemáticas"]
+  },
   {
     id: "med-tracker",
     title: "MediControl",

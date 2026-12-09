@@ -1,5 +1,12 @@
 # Plan de Tareas (Backlog & Sprints) — `limites`
 
+## Sprint 0: Preparación y Cimientos (Pre-Código)
+- [x] Crear rama en Git (`feat/limites`) y hacer commit inicial de documentación.
+- [x] Crear estructura de carpetas y archivos base en `/app/apps/educativas/matematicas/limites/`, `/components/apps/limites/` y `/data/limitesPresets.ts`.
+- [x] Verificar disponibilidad de `lucide-react` y tokens de color en Tailwind.
+- [x] Revisar esquema de objetos en `/data/apps.ts` para el registro en el catálogo.
+- [ ] Realizar *smoke test* de la ruta vacía en `localhost:3000/apps/educativas/matematicas/limites`.
+
 ## Sprint 1: Datos y Configuración
 - [x] Extraer ecuaciones y coordenadas de la gráfica maestra con inicio de curva en $(-2, -2)$.
 - [ ] Crear `/data/limitesPresets.ts` con la gráfica maestra y escenarios adicionales de prueba (incluyendo punto sólido distractor).
