@@ -70,6 +70,9 @@
 - [ ] Validar flujo completo de confirmación de email (`/auth/callback`) y recuperación de contraseña en producción
 - [ ] Implementar búsqueda difusa y tolerante a errores en catálogo (`pg_trgm` y `unaccent` en Supabase vía RPC + normalización de números/alias)
 - [ ] Revisión final de metadatos SEO, estados vacíos y pruebas integrales de extremo a extremo antes del lanzamiento comunitario en CDMX
+- [ ] Aplicar blindajes de consumo y ancho de banda:
+  - Agregar `.limit(60)` (o `.limit(100)`) en `getPublicListings` (`lib/mercadojuegos/listings.ts`) para acotar el tamaño máximo de respuesta del catálogo
+  - Auditar que todas las tablas (`bg_profiles`, `bg_listings`, `bg_wishlist_items`) mantengan restricciones estrictas de longitud (`CHECK`) en SQL y consultas sin imágenes pesadas ni polling en segundo plano
 
 ### Backlog / Mejoras futuras
 - [ ] Limitar resumen de "Mis publicaciones" en `/profile` (últimas 5-10) y crear vista paginada de historial completo con filtro por estado

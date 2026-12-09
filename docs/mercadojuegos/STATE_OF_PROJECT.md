@@ -58,8 +58,8 @@ Preparar el cierre de pruebas piloto y despliegue final a producción (verificac
 - [x] radar comunitario de demanda en `/wishlist` con priorización de juegos ya publicados por el vendedor, filtro *"Solo lo que tengo publicado"*, paginación visual y enlace directo *"Ofrecer por WhatsApp"*
 
 ## 7. Funcionalidades pendientes
-- definir esquema SQL restante de wishlist y reportes
-- implementar wishlist (CRUD básico + cruce de coincidencias con catálogo activo)
+- blindajes de consumo y ancho de banda (`.limit()` en `getPublicListings` y auditoría de restricciones `CHECK`)
+- búsqueda difusa y tolerante a errores en catálogo (`pg_trgm` y `unaccent` en Supabase)
 - implementar reportes básicos
 - agregar validaciones faltantes y estados de carga/error más robustos
 - reactivar confirmación de email con Route Handler `/auth/callback` antes de despliegue a producción
@@ -96,7 +96,12 @@ Preparar el cierre de pruebas piloto y despliegue final a producción (verificac
 - crecimiento desordenado si no se modulariza bien
 - posible necesidad futura de suavizar integración visual con el layout global del sitio
 
-## 11. Última actualización
+## 11. Desiciones técnicas clave
+- **Eficiencia de requests y control de ancho de banda (Zero-bloat architecture):**
+  - Toda funcionalidad nueva debe evitar la subida de imágenes pesadas a storage, el *polling* constante o websockets innecesarios.
+  - Todas las consultas públicas deben estar acotadas con límites explícitos (`.limit()`) e índices en Supabase, y toda entrada de texto debe contar con validación de longitud máxima (`CHECK` en SQL) para garantizar escalabilidad gratuita y sin cargos sorpresa en Vercel y Supabase.
+
+## 12. Última actualización
 - Fecha: 2026-11-30
 - Responsable: Equipo MercadoJuegos
 - Resumen: Cierre formal de Sprint 5 tras implementar y verificar la Wishlist personal con edición inline, el cruce automático de coincidencias contra el catálogo activo y el radar comunitario con contacto directo por WhatsApp.
