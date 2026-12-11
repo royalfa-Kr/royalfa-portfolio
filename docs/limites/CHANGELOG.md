@@ -1,22 +1,18 @@
 # Changelog — `limites`
 
-## [v0.3.1] - 2026-12-09
+## [v1.0.2] - 2026-12-11
 ### Changed
-- Se simplifica y estandariza el identificador del proyecto, carpetas y ruta a `limites` (`/apps/educativas/matematicas/limites`), eliminando guiones en toda la estructura.
-
-## [v0.3.0] - 2026-12-09
+- Se elimina el punto $a = 0$ de la Escena 3 para evitar la representación errónea de una asíntota mediante círculos blancos acotados, reemplazándola por una curva continua con punto de cambio de pendiente.
 ### Added
-- Especificación matemática exacta de la gráfica maestra con tramo lineal $[-5, -2)$ y tramo curvo $[-2, 3)$ iniciando en el punto sólido $(-2, -2)$.
+- Se agrega al *Backlog* (v1.1) el soporte nativo para límites infinitos con flechas abiertas (casos $+\infty/+\infty$ y $1/x$ con $+\infty/-\infty$).
 
-## [v0.2.0] - 2026-12-09
-### Added
-- Switch de *Modo Exploración / Modo Reto* y toggle de *Letras / Números*.
-- Control de ritmo para la animación secuencial en 3 pasos.
-### Changed
-- Se reemplazan las notas de texto externas por micro-etiquetas dinámicas dentro del plano cartesiano.
-### Deferred
-- Editor personalizado de funciones movido a v2.0.
+## [v1.0.1] - 2026-12-11
+### Fixed
+- Separación vertical de etiquetas en el eje $Y$ para evitar empalmes cuando ambos laterales convergen al mismo valor.
+- Sincronización secuencial real entre etapas y ajuste del modo *Simultáneo* a 3.2s.
+- Incorporación de flecha vertical sobre el eje $Y$ un segundo después de la proyección punteada.
+- Despliegue de valores numéricos reales en los resultados de límites incluso cuando el eje $X$ usa letras.
 
-## [v0.1.0] - 2026-12-09
+## [v1.0.0] - 2026-12-11
 ### Added
-- Definición inicial del PRD, arquitectura de componentes para Next.js App Router y plan de tareas.
+- Implementación inicial del MVP en `/app/apps/educativas/matematicas/limites/page.tsx`.

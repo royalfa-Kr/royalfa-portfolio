@@ -10,34 +10,31 @@ import {
   Award, 
   Trophy, 
   BrainCircuit, 
-  SearchCheck, 
-  Dices, 
-  Lightbulb, 
   Eraser, 
   Check, 
   Info, 
   Star, 
-  Target, 
   HelpCircle, 
   Table as TableIcon, 
   BarChart3, 
-  XCircle,
   SlidersHorizontal,
   Binary,
-  Percent
+  Percent,
+  Eye,
+  Shuffle
 } from 'lucide-react';
 
 // --- CONSTANTES DE SESIÓN ---
 const SESSION_LENGTH = 5;
 
 // --- UTILIDADES ---
-const getRandomInt = (min: number, max: number): number => Math.floor(Math.random() * (max - min + 1)) + min;
-const pickRandom = <T,>(arr: T[]): T => arr[arr.length * Math.random() | 0];
+const getRandomInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+const pickRandom = (arr) => arr[arr.length * Math.random() | 0];
 const variables = ['x', 'y', 'a', 'b', 'm', 'n'];
 
-const gcd = (a: number, b: number): number => (b === 0 ? Math.abs(a) : gcd(b, a % b));
+const gcd = (a, b) => (b === 0 ? Math.abs(a) : gcd(b, a % b));
 
-const normalizeMathString = (str: string) => {
+const normalizeMathString = (str) => {
   if (!str) return "";
   let clean = str.trim().toLowerCase();
   clean = clean.replace(/(^|[+-])1([a-z])/g, '$1$2');
@@ -47,7 +44,7 @@ const normalizeMathString = (str: string) => {
   return clean.replace(/\s+/g, '');
 };
 
-const getFactorPairs = (n: number): number[][] => {
+const getFactorPairs = (n) => {
   const absN = Math.abs(n);
   const pairs = [];
   for (let i = 1; i <= Math.sqrt(absN); i++) {
@@ -61,22 +58,21 @@ const KatexResources = () => (
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" />
 );
 
-const MathView = ({ tex, className = "", isLoaded }: { tex: string; className?: string; isLoaded: boolean }) => {
+const MathView = ({ tex, className = "", isLoaded }) => {
   const containerRef = useRef(null);
   useEffect(() => {
-    const katex = (window as Window & { katex?: { render: (tex: string, element: HTMLElement, options: { throwOnError: boolean; displayMode: boolean }) => void } }).katex;
-    if (containerRef.current && katex) {
+    if (containerRef.current && window.katex) {
       try {
-        katex.render(tex, containerRef.current, { throwOnError: false, displayMode: true });
+        window.katex.render(tex, containerRef.current, { throwOnError: false, displayMode: true });
       } catch (e) { console.error("KaTeX Error:", e); }
     }
   }, [tex, isLoaded]);
   return <div ref={containerRef} className={`math-container flex justify-center ${className}`} />;
 };
 
-// --- MOTOR DE GENERACIÓN v2.8 (Con Cubos, Fracciones y Exponentes Mayores) ---
+// --- MOTOR DE GENERACIÓN v2.9 ---
 const GENERATORS = {
-  diff_squares: (config: { highPowers: boolean; fractions: boolean }) => {
+  diff_squares: (config) => {
     const v = pickRandom(variables);
     const expBase = config.highPowers ? pickRandom([2, 3, 4]) : 1;
     const expTotal = expBase * 2;
@@ -87,7 +83,6 @@ const GENERATORS = {
       const den = pickRandom([2, 3, 4, 5]);
       const num = getRandomInt(1, 4);
       const b = getRandomInt(1, 6);
-      const r1 = `\\frac{${num}}{${den}}${r1Var}`;
       const r2 = `${b}`;
       const r1Palette = `${num}/${den}${r1Var}`;
 
@@ -135,7 +130,7 @@ const GENERATORS = {
     };
   },
 
-  cubos: (config: { highPowers: boolean; fractions: boolean }, forcedType: 'suma_cubos' | 'diff_cubes' | null = null) => {
+  cubos: (config, forcedType = null) => {
     const isSum = forcedType ? forcedType === 'suma_cubos' : Math.random() > 0.5;
     const v = pickRandom(variables);
     const expBase = config.highPowers ? pickRandom([2, 3]) : 1;
@@ -151,28 +146,37 @@ const GENERATORS = {
     let expr = "";
     let r1 = "";
     let r2 = `${b}`;
+    let r1Sq = "";
+    let prodTerm = "";
+    let r2Sq = `${b * b}`;
 
     if (config.fractions && Math.random() > 0.4) {
       const den = pickRandom([2, 3]);
-      const num = 1;
       const denCube = den * den * den;
       expr = `\\frac{1}{${denCube}}${vExpr} ${sign} ${b * b * b}`;
       r1 = `1/${den}${r1Var}`;
+      const sqVar = expBase === 1 ? `${v}^2` : `${v}^${expBase * 2}`;
+      r1Sq = `1/${den * den}${sqVar}`;
+      prodTerm = b % den === 0 ? `${b / den === 1 ? '' : b / den}${r1Var}` : `${b}/${den}${r1Var}`;
     } else {
       const aCube = a * a * a;
       expr = `${aCube === 1 ? '' : aCube}${vExpr} ${sign} ${b * b * b}`;
       r1 = `${a === 1 ? '' : a}${r1Var}`;
+      const sqVar = expBase === 1 ? `${v}^2` : `${v}^${expBase * 2}`;
+      r1Sq = `${a * a === 1 ? '' : a * a}${sqVar}`;
+      const prodCoef = a * b;
+      prodTerm = `${prodCoef === 1 ? '' : prodCoef}${r1Var}`;
     }
 
     const typeKey = isSum ? "suma_cubos" : "diff_cubes";
     const typeTitle = isSum ? "Suma de Cubos" : "Diferencia de Cubos";
 
-    // Regla de cubos: (a ± b)(a² ∓ ab + b²)
     return {
       id: `cub_${Date.now()}`,
       expression: expr,
       type: typeKey,
       typeName: typeTitle,
+      cubeTerms: { r1Sq, prodTerm, r2Sq },
       hint: `${typeTitle}: se factoriza en un binomio por un trinomio especial (a ${sign} b)(a² ${opSign} ab + b²).`,
       solveHint: "Extrae las raíces cúbicas de ambos términos primero.",
       assembleHint: `El binomio lleva signo (${sign}). El trinomio tiene signos alternados con (${opSign}) en el centro.`,
@@ -183,11 +187,11 @@ const GENERATORS = {
       buildSchemas: [
         ["(", "R0", sign, "R1", ")", "(", "R0^2", opSign, "prod", "+", "R1^2", ")"]
       ],
-      palette: [r1, r2, "+", "-", `${r1}^2`, `${r2}^2`]
+      palette: Array.from(new Set([r1, r2, "+", "-", r1Sq, prodTerm, r2Sq]))
     };
   },
 
-  tcp: (config: { highPowers: boolean }) => {
+  tcp: (config) => {
     const v = pickRandom(variables);
     const expBase = config.highPowers ? 2 : 1;
     const expTotal = expBase * 2;
@@ -218,26 +222,35 @@ const GENERATORS = {
     };
   },
 
-  factor_comun: (config: { highPowers: boolean; fractions: boolean }) => {
+  factor_comun: (config) => {
     const v = pickRandom(variables);
     const hasVar = Math.random() > 0.4;
-    const fNum = getRandomInt(2, 9);
-    const fVar = hasVar ? v : "";
-    const commonFactor = `${fNum}${fVar}`;
-
+    const baseF = getRandomInt(2, 9);
     const c1 = getRandomInt(2, 5);
     const c2 = getRandomInt(2, 5);
-    const powShift = config.highPowers ? 2 : 1;
-    
-    const r1 = `${c1}${hasVar ? `${v}^${powShift}` : `${v}`}`;
-    const r2 = `${c2}`;
 
-    const term1_v = hasVar ? `${v}^${powShift + 1}` : `${v}^${powShift}`;
+    const total1 = baseF * c1;
+    const total2 = baseF * c2;
+    const realMCD = gcd(total1, total2);
+
+    const rem1 = total1 / realMCD;
+    const rem2 = total2 / realMCD;
+
+    const fVar = hasVar ? v : "";
+    const commonFactor = `${realMCD}${fVar}`;
+    const powShift = config.highPowers ? 2 : 1;
+
+    const r1VarPart = powShift === 1 ? v : `${v}^${powShift}`;
+    const r1 = `${rem1 === 1 ? '' : rem1}${r1VarPart}`;
+    const r2 = `${rem2}`;
+
+    const term1Exp = hasVar ? powShift + 1 : powShift;
+    const term1_v = term1Exp === 1 ? v : `${v}^${term1Exp}`;
     const term2_v = hasVar ? v : "";
 
     return {
       id: `fc_${Date.now()}`,
-      expression: `${fNum * c1}${term1_v} + ${fNum * c2}${term2_v ? term2_v : ''}`,
+      expression: `${total1}${term1_v} + ${total2}${term2_v}`,
       type: "factor_comun",
       typeName: "Factor Común",
       hint: "Busca el MCD de los números y las letras comunes con menor exponente.",
@@ -249,11 +262,11 @@ const GENERATORS = {
         { prompt: `Divide 2do término / ${commonFactor}`, answer: r2 }
       ],
       buildSchemas: [["R0", "(", "R1", "+", "R2", ")"]],
-      palette: [commonFactor, r1, r2, "+", "-"]
+      palette: Array.from(new Set([commonFactor, r1, r2, "+", "-"]))
     };
   },
 
-  trinomio_simple: (config: { highPowers: boolean }) => {
+  trinomio_simple: (config) => {
     const v = pickRandom(variables);
     const expBase = config.highPowers ? 2 : 1;
     const vQuad = expBase === 1 ? `${v}^2` : `${v}^{${expBase * 2}}`;
@@ -261,7 +274,11 @@ const GENERATORS = {
 
     let n1 = getRandomInt(-8, 8);
     let n2 = getRandomInt(-8, 8);
-    if (n1 === 0) n1 = 1; if (n2 === 0) n2 = 1;
+    if (n1 === 0) n1 = 1;
+    if (n2 === 0) n2 = 1;
+    // Evitar generar un TCP aquí para darle prioridad exclusiva a TCP
+    if (n1 === n2) n2 = n1 > 0 ? n1 - 1 || -2 : n1 + 1 || 2;
+
     const b = n1 + n2;
     const c = n1 * n2;
     const r1 = `${Math.abs(n1)}`;
@@ -276,41 +293,22 @@ const GENERATORS = {
       typeName: "Trinomio x² + bx + c",
       termC: c,
       termB: b,
+      vMid,
+      pairData: { n1, n2, r1, r2, s1, s2 },
       hint: "Busca dos números que multiplicados den C y sumados den B.",
-      solveHint: "Usa la tabla de factores de C para encontrar el par que sume B.",
-      assembleHint: "Si C es (+), los signos son iguales. Si C es (-), son diferentes.",
+      solveHint: "Selecciona el par correcto de la tabla y luego escribe los números con su signo.",
+      assembleHint: "Completa los dos binomios colocando la variable, los signos y los números.",
       steps: [
-        { prompt: `Número que multiplicado por ${n2} da ${c}`, answer: `${n1}` },
-        { prompt: `Número que multiplicado por ${n1} da ${c}`, answer: `${n2}` }
+        { prompt: `Primer número (con signo si es negativo)`, answer: `${n1}` },
+        { prompt: `Segundo número (con signo si es negativo)`, answer: `${n2}` }
       ],
       buildSchemas: [
-        ["(", vMid, s1, r1, ")", "(", vMid, s2, r2, ")"],
-        ["(", vMid, s2, r2, ")", "(", vMid, s1, r1, ")"]
+        ["(", "V_MID", s1, "ABS_0", ")", "(", "V_MID", s2, "ABS_1", ")"],
+        ["(", "V_MID", s2, "ABS_1", ")", "(", "V_MID", s1, "ABS_0", ")"]
       ],
-      palette: [vMid, r1, r2, "+", "-"]
+      palette: Array.from(new Set([vMid, r1, r2, "+", "-"]))
     };
   }
-};
-
-type Exercise = {
-  id: string;
-  expression: string;
-  type: string;
-  typeName: string;
-  hint: string;
-  solveHint: string;
-  assembleHint: string;
-  steps: Array<{ prompt: string; answer: string; isValidation?: boolean }>;
-  buildSchemas: string[][];
-  palette: string[];
-  termC?: number;
-  termB?: number;
-};
-
-type SessionHistoryItem = {
-  expression: string;
-  type: string;
-  status: 'success';
 };
 
 export default function App() {
@@ -319,20 +317,21 @@ export default function App() {
     fractions: false,
     highPowers: false
   });
-  const [currentExercise, setCurrentExercise] = useState<Exercise | null>(null);
+  const [currentExercise, setCurrentExercise] = useState(null);
   const [phase, setPhase] = useState('identify');
   const [currentStep, setCurrentStep] = useState(0);
   const [userInput, setUserInput] = useState('');
   const [feedback, setFeedback] = useState({ message: '', type: '' });
   const [score, setScore] = useState(0);
   const [sessionCount, setSessionCount] = useState(0);
-  const [sessionHistory, setSessionHistory] = useState<SessionHistoryItem[]>([]);
+  const [sessionHistory, setSessionHistory] = useState([]);
   const [isSessionFinished, setIsSessionFinished] = useState(false);
   const [sessionStats, setSessionStats] = useState({ correct: 0, mistakes: 0, currentMistakes: 0 });
-  const [answers, setAnswers] = useState<string[]>([]);
+  const [answers, setAnswers] = useState([]);
   const [isKatexLoaded, setIsKatexLoaded] = useState(false);
-  const [slots, setSlots] = useState<Array<string | null>>([]);
+  const [slots, setSlots] = useState([]);
   const [showManualTip, setShowManualTip] = useState(false);
+  const [selectedPairIndex, setSelectedPairIndex] = useState(null);
 
   useEffect(() => {
     const script = document.createElement('script');
@@ -354,16 +353,14 @@ export default function App() {
     nextExercise(true);
   };
 
-  const nextExercise = (isFirst = false) => {
-    if (!isFirst && sessionCount >= SESSION_LENGTH - 1) {
+  const nextExercise = (isFirst = false, isSkip = false) => {
+    if (!isFirst && !isSkip && sessionCount >= SESSION_LENGTH - 1) {
       setIsSessionFinished(true);
       return;
     }
-    if (!isFirst) setSessionCount(prev => prev + 1);
+    if (!isFirst && !isSkip) setSessionCount(prev => prev + 1);
 
-    const types: Array<'diff_squares' | 'tcp' | 'factor_comun' | 'trinomio_simple' | 'diff_cubes' | 'suma_cubos'> = [
-      'diff_squares', 'tcp', 'factor_comun', 'trinomio_simple', 'diff_cubes', 'suma_cubos'
-    ];
+    const types = ['diff_squares', 'tcp', 'factor_comun', 'trinomio_simple', 'diff_cubes', 'suma_cubos'];
     const chosenType = pickRandom(types);
 
     let nextEx;
@@ -383,11 +380,66 @@ export default function App() {
     setFeedback({ message: '', type: '' });
     setSlots([]);
     setShowManualTip(false);
+    setSelectedPairIndex(null);
     setSessionStats(prev => ({ ...prev, currentMistakes: 0 }));
   };
 
-  const handleIdentify = (typeId: 'diff_squares' | 'tcp' | 'factor_comun' | 'trinomio_simple' | 'diff_cubes' | 'suma_cubos') => {
-    if (!currentExercise) return;
+  const handlePairSelection = (pair, index) => {
+    const target1 = Math.abs(currentExercise.pairData.n1);
+    const target2 = Math.abs(currentExercise.pairData.n2);
+    const isMatch = (pair[0] === target1 && pair[1] === target2) || (pair[0] === target2 && pair[1] === target1);
+    if (isMatch) {
+      setSelectedPairIndex(index);
+      setFeedback({ message: `¡Exacto! Con ${pair[0]} y ${pair[1]} puedes obtener ${currentExercise.termB}. Ahora ingrésalos con sus signos.`, type: 'success' });
+    } else {
+      setFeedback({ message: `Con ${pair[0]} y ${pair[1]} no es posible sumar o restar ${currentExercise.termB}. Prueba otro par.`, type: 'error' });
+      handleMistake();
+    }
+  };
+
+  const revealSolution = () => {
+    if (phase === 'identify') {
+      setFeedback({ message: `Solución: Es un caso de ${currentExercise.typeName}.`, type: 'success' });
+      setTimeout(() => { setPhase('solve'); setFeedback({ message: '', type: '' }); }, 1000);
+    } else if (phase === 'solve') {
+      if (currentExercise.type === 'trinomio_simple' && appMode === 'guide' && selectedPairIndex === null) {
+        const pairs = getFactorPairs(currentExercise.termC);
+        const target1 = Math.abs(currentExercise.pairData.n1);
+        const target2 = Math.abs(currentExercise.pairData.n2);
+        const idx = pairs.findIndex(p => (p[0] === target1 && p[1] === target2) || (p[0] === target2 && p[1] === target1));
+        setSelectedPairIndex(idx);
+      }
+      const step = currentExercise.steps[currentStep];
+      setUserInput(step.answer);
+      setFeedback({ message: `Respuesta revelada: ${step.answer}`, type: 'success' });
+    } else if (phase === 'assemble') {
+      const schema = currentExercise.buildSchemas[0];
+      const solvedSlots = schema.map(s => {
+        if (s === "R0") return currentExercise.steps[0].answer;
+        if (s === "R1") return currentExercise.steps[1].answer;
+        if (s === "R2") return currentExercise.steps[2]?.answer || '';
+        if (s === "R3") return currentExercise.steps[3]?.answer || '';
+        if (s === "R0^2") return currentExercise.cubeTerms?.r1Sq || `${currentExercise.steps[0].answer}^2`;
+        if (s === "R1^2") return currentExercise.cubeTerms?.r2Sq || `${currentExercise.steps[1].answer}^2`;
+        if (s === "prod") return currentExercise.cubeTerms?.prodTerm || '';
+        if (s === "V_MID") return currentExercise.vMid;
+        if (s === "ABS_0") return `${Math.abs(Number(currentExercise.steps[0].answer))}`;
+        if (s === "ABS_1") return `${Math.abs(Number(currentExercise.steps[1].answer))}`;
+        return s;
+      });
+      setSlots(solvedSlots);
+      setFeedback({ message: 'Estructura completada.', type: 'success' });
+    }
+  };
+
+  const handleIdentify = (typeId) => {
+    if (currentExercise.type === 'tcp' && typeId === 'trinomio_simple') {
+      setFeedback({
+        message: '¡Ojo! Aunque tiene forma cuadrática, este trinomio tiene una estructura especial (sus extremos son cuadrados exactos y el centro es el doble producto). Revísalo como TCP.',
+        type: 'warning'
+      });
+      return;
+    }
 
     const isMatch = typeId === currentExercise.type || 
       (currentExercise.type.startsWith('factor_comun') && typeId === 'factor_comun') ||
@@ -411,11 +463,25 @@ export default function App() {
     }));
   };
 
-  const handleStepSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleStepSubmit = (e) => {
     e.preventDefault();
-    if (!userInput || !currentExercise) return;
+    if (!userInput) return;
     const step = currentExercise.steps[currentStep];
-    const isCorrect = normalizeMathString(userInput) === normalizeMathString(step.answer);
+    let isCorrect = normalizeMathString(userInput) === normalizeMathString(step.answer);
+
+    // En trinomio_simple, aceptar los dos números en cualquier orden
+    if (currentExercise.type === 'trinomio_simple') {
+      const n1 = normalizeMathString(currentExercise.steps[0].answer);
+      const n2 = normalizeMathString(currentExercise.steps[1].answer);
+      const val = normalizeMathString(userInput);
+      if (currentStep === 0 && (val === n1 || val === n2)) {
+        isCorrect = true;
+      } else if (currentStep === 1) {
+        const prevAns = normalizeMathString(answers[0]);
+        const remaining = prevAns === n1 ? n2 : n1;
+        isCorrect = val === remaining;
+      }
+    }
 
     if (isCorrect) {
       setAnswers([...answers, userInput.trim()]);
@@ -430,7 +496,7 @@ export default function App() {
       } else {
         const schema = currentExercise.buildSchemas[0];
         const initialSlots = schema.map(s => {
-          const interactive = ["R0", "R1", "R2", "R3", "+", "-", currentExercise.palette[0]];
+          const interactive = ["R0", "R1", "R2", "R3", "V_MID", "ABS_0", "ABS_1", "+", "-", currentExercise.palette[0]];
           if (interactive.includes(s) || (currentExercise.type.includes('cub') && ["R0^2", "R1^2", "prod"].includes(s))) return null;
           return s;
         });
@@ -447,7 +513,7 @@ export default function App() {
     }
   };
 
-  const handlePieceClick = (piece: string) => {
+  const handlePieceClick = (piece) => {
     const firstEmpty = slots.findIndex(s => s === null);
     if (firstEmpty === -1) return;
     setSlots(prev => {
@@ -457,7 +523,7 @@ export default function App() {
     });
   };
 
-  const clearSlotByIndex = (index: number) => {
+  const clearSlotByIndex = (index) => {
     if (slots[index] === null) return;
     const fixed = ["(", ")", "^2"];
     if (fixed.includes(slots[index])) return;
@@ -477,10 +543,6 @@ export default function App() {
   };
 
   const validateAssembly = () => {
-    if (!currentExercise) {
-      setFeedback({ message: "Primero selecciona un ejercicio.", type: 'error' });
-      return;
-    }
     if (slots.some(s => s === null)) {
       setFeedback({ message: "Aún hay espacios vacíos por completar.", type: 'error' });
       return;
@@ -491,11 +553,15 @@ export default function App() {
         if (s === "R1") return normalizeMathString(currentExercise.steps[1].answer);
         if (s === "R2") return normalizeMathString(currentExercise.steps[2]?.answer || '');
         if (s === "R3") return normalizeMathString(currentExercise.steps[3]?.answer || '');
-        if (s === "R0^2") return normalizeMathString(`${currentExercise.steps[0].answer}^2`);
-        if (s === "R1^2") return normalizeMathString(`${currentExercise.steps[1].answer}^2`);
+        if (s === "R0^2") return normalizeMathString(currentExercise.cubeTerms?.r1Sq || `${currentExercise.steps[0].answer}^2`);
+        if (s === "R1^2") return normalizeMathString(currentExercise.cubeTerms?.r2Sq || `${currentExercise.steps[1].answer}^2`);
+        if (s === "prod") return normalizeMathString(currentExercise.cubeTerms?.prodTerm || '');
+        if (s === "V_MID") return normalizeMathString(currentExercise.vMid);
+        if (s === "ABS_0") return `${Math.abs(Number(currentExercise.steps[0].answer))}`;
+        if (s === "ABS_1") return `${Math.abs(Number(currentExercise.steps[1].answer))}`;
         return s;
       });
-      const normalizedSlots = slots.map(s => normalizeMathString(s ?? ''));
+      const normalizedSlots = slots.map(s => normalizeMathString(s));
       return JSON.stringify(normalizedSlots) === JSON.stringify(correctSequence);
     });
 
@@ -518,40 +584,40 @@ export default function App() {
 
   if (isSessionFinished) {
     return (
-      <div className="min-h-screen bg-[#FDFDFF] text-slate-900 p-4 md:p-6 font-sans flex flex-col items-center justify-center animate-in fade-in duration-700">
+      <div className="w-full text-inherit p-4 md:p-6 font-sans flex flex-col items-center justify-center animate-in fade-in duration-700">
         <KatexResources />
-        <div className="max-w-2xl w-full bg-white rounded-[3rem] shadow-2xl border border-slate-100 overflow-hidden">
-          <div className="bg-indigo-600 p-12 text-center text-white">
-            <Trophy className="w-20 h-20 mx-auto mb-4 animate-bounce" />
-            <h1 className="text-4xl font-black mb-2 tracking-tighter text-white">¡Sesión Finalizada!</h1>
-            <p className="opacity-90 font-medium tracking-wide">Resultados de tu práctica actual</p>
+        <div className="max-w-2xl w-full bg-slate-900/75 backdrop-blur-md rounded-[3rem] shadow-2xl border border-amber-500/20 overflow-hidden">
+          <div className="bg-gradient-to-r from-amber-500 to-amber-600 p-12 text-center text-slate-950">
+            <Trophy className="w-20 h-20 mx-auto mb-4 animate-bounce text-slate-950" />
+            <h1 className="text-4xl font-black mb-2 tracking-tighter">¡Sesión Finalizada!</h1>
+            <p className="opacity-90 font-bold tracking-wide">Resultados de tu práctica actual</p>
           </div>
           <div className="p-10">
             <div className="grid grid-cols-2 gap-4 mb-8 text-center">
-              <div className="bg-green-50 p-6 rounded-3xl border border-green-100">
-                <p className="text-[10px] font-black text-green-600 uppercase tracking-widest mb-1">Aciertos</p>
-                <p className="text-3xl font-black text-green-700">{sessionStats.correct}</p>
+              <div className="bg-emerald-950/50 p-6 rounded-3xl border border-emerald-500/30">
+                <p className="text-[10px] font-black text-emerald-400 uppercase tracking-widest mb-1">Aciertos</p>
+                <p className="text-3xl font-black text-emerald-300">{sessionStats.correct}</p>
               </div>
-              <div className="bg-red-50 p-6 rounded-3xl border border-red-100">
-                <p className="text-[10px] font-black text-red-600 uppercase tracking-widest mb-1">Errores Totales</p>
-                <p className="text-3xl font-black text-red-700">{sessionStats.mistakes}</p>
+              <div className="bg-rose-950/50 p-6 rounded-3xl border border-rose-500/30">
+                <p className="text-[10px] font-black text-rose-400 uppercase tracking-widest mb-1">Errores Totales</p>
+                <p className="text-3xl font-black text-rose-300">{sessionStats.mistakes}</p>
               </div>
             </div>
-            <h3 className="text-sm font-black text-slate-400 uppercase tracking-widest mb-4 flex items-center gap-2">
+            <h3 className="text-sm font-black text-amber-400/80 uppercase tracking-widest mb-4 flex items-center gap-2">
               <BarChart3 className="w-4 h-4" /> Desglose de la Sesión
             </h3>
             <div className="space-y-3 mb-10 overflow-y-auto max-h-60 pr-2">
               {sessionHistory.map((item, i) => (
-                <div key={i} className="flex items-center justify-between p-4 bg-slate-50 rounded-2xl border border-slate-100">
-                  <div className="flex-1">
+                <div key={i} className="flex items-center justify-between p-4 bg-white/5 rounded-2xl border border-white/10">
+                  <div className="flex-1 text-amber-100">
                     <MathView tex={item.expression} className="text-sm !justify-start" isLoaded={isKatexLoaded} />
-                    <p className="text-[10px] font-bold text-slate-400 mt-1 uppercase tracking-tight">{item.type}</p>
+                    <p className="text-[10px] font-bold text-amber-400/60 mt-1 uppercase tracking-tight">{item.type}</p>
                   </div>
-                  <CheckCircle2 className="text-green-500 w-6 h-6" />
+                  <CheckCircle2 className="text-emerald-400 w-6 h-6" />
                 </div>
               ))}
             </div>
-            <button onClick={startNewSession} className="w-full bg-indigo-600 text-white font-black py-6 rounded-3xl shadow-xl hover:bg-indigo-700 transition-all flex items-center justify-center gap-3 active:scale-95">
+            <button onClick={startNewSession} className="w-full bg-amber-500 text-slate-950 font-black py-6 rounded-3xl shadow-xl hover:bg-amber-400 transition-all flex items-center justify-center gap-3 active:scale-95">
               Nueva Sesión <RotateCcw className="w-5 h-5" />
             </button>
           </div>
@@ -563,30 +629,30 @@ export default function App() {
   if (!currentExercise) return null;
 
   return (
-    <div className="min-h-screen bg-[#FDFDFF] text-slate-900 p-4 md:p-6 font-sans flex flex-col items-center">
+    <div className="w-full text-inherit p-4 md:p-6 font-sans flex flex-col items-center">
       <KatexResources />
       <nav className="w-full max-w-3xl flex justify-between items-center mb-6">
         <div className="flex items-center gap-2">
-          <div className="bg-indigo-600 p-2 rounded-xl shadow-lg">
-            <BrainCircuit className="text-white w-5 h-5" />
+          <div className="bg-amber-500 p-2 rounded-xl shadow-lg shadow-amber-500/20">
+            <BrainCircuit className="text-slate-950 w-5 h-5" />
           </div>
-          <h1 className="text-lg font-black text-slate-800 tracking-tight">FactorizApp <span className="text-indigo-400 font-medium text-xs ml-1 tracking-normal italic">v2.8</span></h1>
+          <h1 className="text-lg font-black text-amber-400 tracking-tight">FactorizApp <span className="text-amber-300/60 font-medium text-xs ml-1 tracking-normal italic">v2.9</span></h1>
         </div>
         <div className="flex gap-2 items-center">
-          <div className="bg-slate-100 p-1 rounded-xl flex gap-1 mr-2 shadow-inner">
-            <button onClick={() => setAppMode('guide')} className={`px-3 py-1 rounded-lg text-[10px] font-black transition-all ${appMode === 'guide' ? 'bg-white shadow-sm text-indigo-600' : 'text-slate-400'}`}>GUÍA</button>
-            <button onClick={() => setAppMode('practice')} className={`px-3 py-1 rounded-lg text-[10px] font-black transition-all ${appMode === 'practice' ? 'bg-white shadow-sm text-indigo-600' : 'text-slate-400'}`}>PRÁCTICA</button>
+          <div className="bg-slate-900/80 border border-white/10 p-1 rounded-xl flex gap-1 mr-2 shadow-inner">
+            <button onClick={() => setAppMode('guide')} className={`px-3 py-1 rounded-lg text-[10px] font-black transition-all ${appMode === 'guide' ? 'bg-amber-500 shadow-sm text-slate-950' : 'text-slate-400 hover:text-amber-200'}`}>GUÍA</button>
+            <button onClick={() => setAppMode('practice')} className={`px-3 py-1 rounded-lg text-[10px] font-black transition-all ${appMode === 'practice' ? 'bg-amber-500 shadow-sm text-slate-950' : 'text-slate-400 hover:text-amber-200'}`}>PRÁCTICA</button>
           </div>
-          <div className="bg-white px-3 py-1.5 rounded-xl shadow-sm border border-slate-100 flex items-center gap-2">
-            <span className="text-[10px] font-black text-slate-400 uppercase tracking-tighter">{sessionCount + 1}/{SESSION_LENGTH}</span>
+          <div className="bg-slate-900/80 px-3 py-1.5 rounded-xl shadow-sm border border-amber-500/20 flex items-center gap-2">
+            <span className="text-[10px] font-black text-amber-400 uppercase tracking-tighter">{sessionCount + 1}/{SESSION_LENGTH}</span>
           </div>
         </div>
       </nav>
 
-      {/* Controles de Configuración ON/OFF (Fracciones y Exponentes Mayores) */}
-      <div className="w-full max-w-3xl mb-4 flex flex-wrap items-center justify-between gap-3 px-4 py-3 bg-white border border-slate-100 rounded-2xl shadow-sm">
-        <div className="flex items-center gap-2 text-xs font-bold text-slate-600">
-          <SlidersHorizontal className="w-4 h-4 text-indigo-500" />
+      {/* Controles de Configuración ON/OFF */}
+      <div className="w-full max-w-3xl mb-4 flex flex-wrap items-center justify-between gap-3 px-4 py-3 bg-slate-900/60 backdrop-blur-sm border border-white/10 rounded-2xl shadow-sm">
+        <div className="flex items-center gap-2 text-xs font-bold text-amber-200/80">
+          <SlidersHorizontal className="w-4 h-4 text-amber-400" />
           <span>Dificultad Personalizada:</span>
         </div>
         <div className="flex items-center gap-3">
@@ -594,13 +660,13 @@ export default function App() {
             onClick={() => setExerciseConfig(prev => ({ ...prev, fractions: !prev.fractions }))}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 border ${
               exerciseConfig.fractions 
-                ? 'bg-indigo-50 text-indigo-600 border-indigo-200' 
-                : 'bg-slate-50 text-slate-400 border-slate-200 hover:bg-slate-100'
+                ? 'bg-amber-500/15 text-amber-300 border-amber-500/40' 
+                : 'bg-white/5 text-slate-400 border-white/10 hover:bg-white/10'
             }`}
           >
             <Percent className="w-3.5 h-3.5" />
             <span>Fracciones:</span>
-            <span className={`text-[10px] uppercase font-black px-1.5 py-0.5 rounded ${exerciseConfig.fractions ? 'bg-indigo-600 text-white' : 'bg-slate-200 text-slate-600'}`}>
+            <span className={`text-[10px] uppercase font-black px-1.5 py-0.5 rounded ${exerciseConfig.fractions ? 'bg-amber-500 text-slate-950' : 'bg-white/10 text-slate-400'}`}>
               {exerciseConfig.fractions ? 'ON' : 'OFF'}
             </span>
           </button>
@@ -609,13 +675,13 @@ export default function App() {
             onClick={() => setExerciseConfig(prev => ({ ...prev, highPowers: !prev.highPowers }))}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 border ${
               exerciseConfig.highPowers 
-                ? 'bg-indigo-50 text-indigo-600 border-indigo-200' 
-                : 'bg-slate-50 text-slate-400 border-slate-200 hover:bg-slate-100'
+                ? 'bg-amber-500/15 text-amber-300 border-amber-500/40' 
+                : 'bg-white/5 text-slate-400 border-white/10 hover:bg-white/10'
             }`}
           >
             <Binary className="w-3.5 h-3.5" />
             <span>Exponentes Mayores:</span>
-            <span className={`text-[10px] uppercase font-black px-1.5 py-0.5 rounded ${exerciseConfig.highPowers ? 'bg-indigo-600 text-white' : 'bg-slate-200 text-slate-600'}`}>
+            <span className={`text-[10px] uppercase font-black px-1.5 py-0.5 rounded ${exerciseConfig.highPowers ? 'bg-amber-500 text-slate-950' : 'bg-white/10 text-slate-400'}`}>
               {exerciseConfig.highPowers ? 'ON' : 'OFF'}
             </span>
           </button>
@@ -623,74 +689,99 @@ export default function App() {
       </div>
 
       <main className="w-full max-w-3xl">
-        <div className="bg-white rounded-[2.5rem] shadow-2xl shadow-slate-200/40 border border-white overflow-hidden transition-all duration-500 relative">
-          <div className="bg-slate-50/50 px-8 py-3 border-b border-slate-100 flex justify-between items-center text-[10px] font-bold text-slate-400 tracking-widest uppercase">
+        <div className="bg-slate-900/75 backdrop-blur-md rounded-[2.5rem] shadow-2xl border border-amber-500/20 overflow-hidden transition-all duration-500 relative">
+          <div className="bg-black/30 px-6 md:px-8 py-3 border-b border-white/10 flex flex-wrap justify-between items-center gap-2 text-[10px] font-bold text-slate-400 tracking-widest uppercase">
             <div className="flex items-center gap-2">
-               <div className={`w-1.5 h-1.5 rounded-full ${phase === 'completed' ? 'bg-green-500' : 'bg-indigo-500'}`} />
-               Fase: {phase === 'assemble' ? 'Construcción' : phase}
+               <div className={`w-1.5 h-1.5 rounded-full ${phase === 'completed' ? 'bg-emerald-400' : 'bg-amber-400'}`} />
+               <span className="text-amber-200/70">Fase: {phase === 'assemble' ? 'Construcción' : phase}</span>
             </div>
-            <div className="flex gap-1 items-center font-black text-slate-700 text-xs">
-               <Star className={`w-3 h-3 ${score > 0 ? 'text-amber-400 fill-amber-400' : 'text-slate-200'}`} />
-               <span>{score} pts</span>
+            <div className="flex items-center gap-3">
+               {phase !== 'completed' && (
+                 <>
+                   <button onClick={revealSolution} title="Ver respuesta" className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/20 transition-colors">
+                     <Eye className="w-3 h-3" /> <span className="hidden sm:inline">Ver Respuesta</span>
+                   </button>
+                   <button onClick={() => nextExercise(false, true)} title="Generar otro ejercicio" className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 transition-colors">
+                     <Shuffle className="w-3 h-3" /> <span className="hidden sm:inline">Otro Ejercicio</span>
+                   </button>
+                 </>
+               )}
+               <div className="flex gap-1 items-center font-black text-amber-400 text-xs ml-1">
+                 <Star className={`w-3 h-3 ${score > 0 ? 'text-amber-400 fill-amber-400' : 'text-slate-600'}`} />
+                 <span>{score} pts</span>
+               </div>
             </div>
           </div>
           <div className="p-8 md:p-10">
             <div className="text-center mb-6">
-              <div className="py-8 px-4 bg-slate-50 rounded-3xl border border-slate-100 shadow-inner">
-                <MathView tex={currentExercise.expression} isLoaded={isKatexLoaded} className="text-4xl md:text-5xl text-slate-800 font-light" />
+              <div className="py-8 px-4 bg-black/40 rounded-3xl border border-amber-500/20 shadow-inner text-amber-300">
+                <MathView tex={currentExercise.expression} isLoaded={isKatexLoaded} className="text-4xl md:text-5xl font-light" />
               </div>
             </div>
 
-            {/* Tip del Profesor Recuperado */}
+            {/* Tip del Profesor */}
             {(appMode === 'guide' || showManualTip) && (
-              <div className="mb-6 bg-amber-50/60 border border-amber-100 rounded-2xl p-4 flex gap-4 items-start relative transition-all animate-in slide-in-from-top-2">
-                 <div className="bg-amber-100 p-2 rounded-lg text-amber-600"><BookOpen className="w-4 h-4" /></div>
+              <div className="mb-6 bg-amber-500/10 border border-amber-500/30 rounded-2xl p-4 flex gap-4 items-start relative transition-all animate-in slide-in-from-top-2">
+                 <div className="bg-amber-500/20 p-2 rounded-lg text-amber-400"><BookOpen className="w-4 h-4" /></div>
                  <div className="flex-1 text-balance">
-                    <h4 className="text-[10px] font-black text-amber-700 uppercase tracking-widest mb-1 flex items-center gap-1"><Info className="w-3 h-3" /> Soporte Pedagógico</h4>
-                    <p className="text-sm text-amber-900/80 font-medium leading-tight">{phase === 'identify' ? currentExercise.hint : phase === 'assemble' ? currentExercise.assembleHint : currentExercise.solveHint}</p>
+                    <h4 className="text-[10px] font-black text-amber-400 uppercase tracking-widest mb-1 flex items-center gap-1"><Info className="w-3 h-3" /> Soporte Pedagógico</h4>
+                    <p className="text-sm text-amber-100/90 font-medium leading-tight">{phase === 'identify' ? currentExercise.hint : phase === 'assemble' ? currentExercise.assembleHint : currentExercise.solveHint}</p>
                  </div>
               </div>
             )}
 
-            {/* Tabla de Factores RECUPERADA (Solo para Trinomio Simple) */}
+            {/* Tabla Interactiva de Factores (Trinomio Simple) */}
             {currentExercise.type === 'trinomio_simple' && phase === 'solve' && (appMode === 'guide' || showManualTip) && (
               <div className="mb-6 animate-in fade-in duration-500">
-                <div className="bg-indigo-50 border border-indigo-100 rounded-2xl p-4">
-                  <h5 className="text-[10px] font-black text-indigo-700 uppercase mb-3 flex items-center gap-2">
-                    <TableIcon className="w-3 h-3" /> Factores de C = {Math.abs(currentExercise.termC ?? 0)}
+                <div className="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-4">
+                  <h5 className="text-[10px] font-black text-amber-400 uppercase mb-3 flex items-center gap-2">
+                    <TableIcon className="w-3 h-3" /> Selecciona el par de factores de C = {Math.abs(currentExercise.termC)} que te sirve:
                   </h5>
                   <div className="flex flex-wrap gap-2">
-                    {getFactorPairs(currentExercise.termC ?? 0).map((p, i) => (
-                      <div key={i} className="bg-white border border-indigo-200 px-4 py-2 rounded-xl text-xs font-mono text-indigo-600 font-bold shadow-sm">
+                    {getFactorPairs(currentExercise.termC).map((p, i) => (
+                      <button
+                        key={i}
+                        type="button"
+                        onClick={() => handlePairSelection(p, i)}
+                        className={`px-4 py-2 rounded-xl text-xs font-mono font-bold shadow-sm transition-all border ${
+                          selectedPairIndex === i
+                            ? 'bg-emerald-500/30 border-emerald-400 text-emerald-200 scale-105'
+                            : 'bg-black/40 border-amber-500/30 text-amber-300 hover:bg-amber-500/20'
+                        }`}
+                      >
                         {p[0]} × {p[1]}
-                      </div>
+                      </button>
                     ))}
                   </div>
-                  <p className="text-[10px] text-indigo-500 mt-2 italic">Deduce los signos. Deben sumar B = {currentExercise.termB}.</p>
+                  <p className="text-[10px] text-amber-200/70 mt-2 italic">
+                    {selectedPairIndex === null 
+                      ? `Haz clic en la multiplicación que al sumar o restar dé B = ${currentExercise.termB}.` 
+                      : `¡Bien! Ahora escribe los dos números con su signo correcto para que sumen ${currentExercise.termB} y multipliquen ${currentExercise.termC}.`}
+                  </p>
                 </div>
               </div>
             )}
 
             {appMode === 'practice' && canShowTip && !showManualTip && (
               <div className="mb-6 text-center">
-                <button onClick={() => setShowManualTip(true)} className="bg-indigo-50 text-indigo-600 px-4 py-2 rounded-xl text-[10px] font-black shadow-sm border border-indigo-100 flex items-center gap-2 mx-auto"><HelpCircle className="w-4 h-4" /> ¿OBTENER PISTA?</button>
+                <button onClick={() => setShowManualTip(true)} className="bg-amber-500/15 text-amber-300 px-4 py-2 rounded-xl text-[10px] font-black shadow-sm border border-amber-500/30 flex items-center gap-2 mx-auto hover:bg-amber-500/25"><HelpCircle className="w-4 h-4" /> ¿OBTENER PISTA?</button>
               </div>
             )}
 
             <div className="min-h-[280px] flex flex-col items-center justify-center">
               {phase === 'identify' && (
                 <div className="w-full animate-in slide-in-from-bottom-4 duration-500">
-                  <h2 className="text-center text-lg font-black text-slate-700 mb-6">Clasifica la expresión:</h2>
+                  <h2 className="text-center text-lg font-black text-amber-200 mb-6">Clasifica la expresión:</h2>
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                    {([
+                    {[
                       { id: 'factor_comun', label: 'Factor Común' },
                       { id: 'diff_squares', label: 'Diferencia de Cuadrados' },
                       { id: 'tcp', label: 'Trinomio Cuadrado Perfecto' },
                       { id: 'trinomio_simple', label: 'Trinomio x² + bx + c' },
                       { id: 'diff_cubes', label: 'Diferencia de Cubos' },
                       { id: 'suma_cubos', label: 'Suma de Cubos' }
-                    ] as const).map(type => (
-                      <button key={type.id} onClick={() => handleIdentify(type.id)} className="p-4 bg-white border-2 border-slate-100 rounded-2xl hover:border-indigo-500 hover:bg-indigo-50 transition-all font-bold text-slate-700 text-xs shadow-sm active:scale-95">
+                    ].map(type => (
+                      <button key={type.id} onClick={() => handleIdentify(type.id)} className="p-4 bg-white/5 border-2 border-white/10 rounded-2xl hover:border-amber-400 hover:bg-amber-500/15 transition-all font-bold text-amber-100 text-xs shadow-sm active:scale-95">
                         {type.label}
                       </button>
                     ))}
@@ -699,22 +790,30 @@ export default function App() {
               )}
               {phase === 'solve' && (
                 <div className="w-full max-w-sm animate-in zoom-in-95 duration-300">
-                  <div className="text-center mb-6">
-                    <p className="text-slate-400 text-[10px] font-bold tracking-widest uppercase mb-1 tracking-tighter">Paso {currentStep + 1} de {currentExercise.steps.length}</p>
-                    <h3 className="text-xl font-black text-slate-800 leading-tight">{currentExercise.steps[currentStep].prompt}</h3>
-                  </div>
-                  <form onSubmit={handleStepSubmit} className="space-y-4">
-                    <input type="text" autoFocus value={userInput} onChange={e => setUserInput(e.target.value)} className="w-full bg-slate-50 border-2 border-slate-100 rounded-2xl px-6 py-4 text-2xl text-center font-mono focus:border-indigo-500 focus:bg-white outline-none shadow-inner" placeholder="..." />
-                    <button type="submit" className="w-full bg-indigo-600 text-white font-black py-4 rounded-2xl shadow-lg hover:bg-indigo-700 flex justify-center items-center gap-2 active:scale-95">Confirmar <ChevronRight className="w-5 h-5"/></button>
-                  </form>
+                  {currentExercise.type === 'trinomio_simple' && appMode === 'guide' && selectedPairIndex === null ? (
+                    <div className="text-center p-6 bg-white/5 border border-amber-500/20 rounded-2xl">
+                      <p className="text-sm font-bold text-amber-300">Paso previo: Selecciona arriba la multiplicación correcta de la tabla.</p>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="text-center mb-6">
+                        <p className="text-amber-400/60 text-[10px] font-bold tracking-widest uppercase mb-1">Paso {currentStep + 1} de {currentExercise.steps.length}</p>
+                        <h3 className="text-xl font-black text-amber-100 leading-tight">{currentExercise.steps[currentStep].prompt}</h3>
+                      </div>
+                      <form onSubmit={handleStepSubmit} className="space-y-4">
+                        <input type="text" autoFocus value={userInput} onChange={e => setUserInput(e.target.value)} className="w-full bg-black/40 border-2 border-white/15 rounded-2xl px-6 py-4 text-2xl text-center font-mono text-amber-300 focus:border-amber-400 outline-none shadow-inner placeholder:text-slate-600" placeholder="..." />
+                        <button type="submit" className="w-full bg-amber-500 text-slate-950 font-black py-4 rounded-2xl shadow-lg hover:bg-amber-400 flex justify-center items-center gap-2 active:scale-95">Confirmar <ChevronRight className="w-5 h-5"/></button>
+                      </form>
+                    </>
+                  )}
                 </div>
               )}
               {phase === 'assemble' && (
                 <div className="w-full animate-in fade-in duration-500 text-center">
-                  <h2 className="text-2xl font-black text-slate-800 mb-4 tracking-tighter">Construcción Final</h2>
-                  <div className="flex flex-wrap justify-center items-center gap-2 mb-8 p-6 bg-slate-50 rounded-3xl border-2 border-dashed border-slate-200 min-h-[120px]">
+                  <h2 className="text-2xl font-black text-amber-200 mb-4 tracking-tighter">Construcción Final</h2>
+                  <div className="flex flex-wrap justify-center items-center gap-1.5 mb-8 p-4 md:p-5 bg-black/40 rounded-3xl border-2 border-dashed border-amber-500/30 min-h-[100px]">
                     {slots.map((s, i) => (
-                      <div key={i} onClick={() => clearSlotByIndex(i)} className={`flex items-center justify-center transition-all duration-300 cursor-pointer ${s === "^2" ? 'w-10 h-12 -mt-10' : 'min-w-[48px] h-[64px] rounded-xl text-xl font-mono border-2'} ${s === null ? 'bg-white border-indigo-200 shadow-inner scale-105' : ['(', ')'].includes(s) ? 'bg-transparent border-transparent text-slate-300 font-black cursor-default' : s === "^2" ? 'bg-indigo-600 border-indigo-700 text-white scale-125 font-bold shadow-md cursor-default' : 'bg-white border-indigo-600 text-indigo-700 shadow-sm font-bold hover:bg-red-50 hover:border-red-400'}`}>
+                      <div key={i} onClick={() => clearSlotByIndex(i)} className={`flex items-center justify-center transition-all duration-300 cursor-pointer ${s === "^2" ? 'w-8 h-10 -mt-8' : ['(', ')'].includes(s) ? 'min-w-[20px] h-[48px] px-0.5 text-xl font-mono border-2' : 'min-w-[36px] h-[48px] px-2 rounded-xl text-base font-mono border-2'} ${s === null ? 'bg-white/5 border-amber-400/50 text-amber-400/60 shadow-inner scale-105' : ['(', ')'].includes(s) ? 'bg-transparent border-transparent text-amber-400/50 font-black cursor-default' : s === "^2" ? 'bg-amber-500 border-amber-400 text-slate-950 scale-110 font-bold shadow-md cursor-default' : 'bg-amber-500/20 border-amber-400 text-amber-200 shadow-sm font-bold hover:bg-rose-500/20 hover:border-rose-400'}`}>
                         {s === "^2" ? "²" : (s || "?")}
                       </div>
                     ))}
@@ -722,27 +821,27 @@ export default function App() {
                   <div className="space-y-4">
                     <div className="flex flex-wrap justify-center gap-2">
                       {currentExercise.palette.map((p, i) => (
-                        <button key={i} onClick={() => handlePieceClick(p)} className="px-5 py-3 bg-white border-2 border-slate-200 rounded-xl font-mono text-lg font-bold hover:border-indigo-500 hover:text-indigo-600 active:scale-90 transition-all shadow-sm">{p}</button>
+                        <button key={i} onClick={() => handlePieceClick(p)} className="px-4 py-2.5 bg-white/5 border-2 border-white/15 rounded-xl font-mono text-base font-bold text-amber-200 hover:border-amber-400 hover:bg-amber-500/15 active:scale-90 transition-all shadow-sm">{p}</button>
                       ))}
-                      <button onClick={clearLastSlot} className="p-3 bg-red-50 text-red-500 rounded-xl hover:bg-red-100 border border-red-100 transition-colors"><Eraser className="w-5 h-5" /></button>
+                      <button onClick={clearLastSlot} className="p-2.5 bg-rose-500/15 text-rose-300 rounded-xl hover:bg-rose-500/25 border border-rose-500/30 transition-colors"><Eraser className="w-5 h-5" /></button>
                     </div>
-                    <button onClick={validateAssembly} className="w-full bg-slate-900 text-white font-black py-4 rounded-2xl flex justify-center items-center gap-2 shadow-lg active:scale-95">Verificar Estructura <Check className="w-5 h-5" /></button>
+                    <button onClick={validateAssembly} className="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-black py-4 rounded-2xl flex justify-center items-center gap-2 shadow-lg active:scale-95">Verificar Estructura <Check className="w-5 h-5" /></button>
                   </div>
                 </div>
               )}
               {phase === 'completed' && (
                 <div className="text-center space-y-6 animate-in zoom-in-95 duration-700">
-                  <div className="bg-green-100 p-6 rounded-full inline-block border-4 border-white shadow-xl text-green-600"><Award className="w-10 h-10" /></div>
-                  <h2 className="text-3xl font-black text-slate-800 tracking-tighter italic">¡Excelente Logro!</h2>
-                  <div className="bg-green-50 border-2 border-green-100 p-8 rounded-[2.5rem] shadow-inner"><MathView tex={finalResultTex} isLoaded={isKatexLoaded} className="text-4xl md:text-5xl font-black text-green-700" /></div>
-                  <button onClick={() => nextExercise()} className="bg-indigo-600 text-white font-black px-12 py-4 rounded-2xl shadow-xl flex items-center gap-2 mx-auto active:scale-95 transition-all">Siguiente Ejercicio <ChevronRight className="w-5 h-5"/></button>
+                  <div className="bg-emerald-500/20 p-6 rounded-full inline-block border-4 border-emerald-500/30 shadow-xl text-emerald-400"><Award className="w-10 h-10" /></div>
+                  <h2 className="text-3xl font-black text-amber-300 tracking-tighter italic">¡Excelente Logro!</h2>
+                  <div className="bg-emerald-950/50 border-2 border-emerald-500/30 p-8 rounded-[2.5rem] shadow-inner text-emerald-300"><MathView tex={finalResultTex} isLoaded={isKatexLoaded} className="text-4xl md:text-5xl font-black" /></div>
+                  <button onClick={() => nextExercise()} className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-black px-12 py-4 rounded-2xl shadow-xl flex items-center gap-2 mx-auto active:scale-95 transition-all">Siguiente Ejercicio <ChevronRight className="w-5 h-5"/></button>
                 </div>
               )}
             </div>
             {feedback.message && (
-              <div className={`mt-6 p-4 rounded-2xl flex items-center gap-3 animate-in slide-in-from-top-4 border-2 ${feedback.type === 'success' ? 'bg-green-50 text-green-700 border-green-100' : 'bg-red-50 text-red-700 border-red-100'}`}>
+              <div className={`mt-6 p-4 rounded-2xl flex items-center gap-3 animate-in slide-in-from-top-4 border-2 ${feedback.type === 'success' ? 'bg-emerald-950/60 text-emerald-300 border-emerald-500/30' : feedback.type === 'warning' ? 'bg-amber-950/70 text-amber-200 border-amber-400/50' : 'bg-rose-950/60 text-rose-300 border-rose-500/30'}`}>
                  {feedback.type === 'success' ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertCircle className="w-4 h-4 shrink-0" />}
-                <p className="font-bold text-[10px] uppercase tracking-wider leading-tight">{feedback.message}</p>
+                <p className="font-bold text-xs leading-tight">{feedback.message}</p>
               </div>
             )}
           </div>
