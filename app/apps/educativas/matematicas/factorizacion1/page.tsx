@@ -28,13 +28,84 @@ import {
 const SESSION_LENGTH = 5;
 
 // --- UTILIDADES ---
-const getRandomInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
-const pickRandom = (arr) => arr[arr.length * Math.random() | 0];
+type ExerciseConfig = {
+  fractions: boolean;
+  highPowers: boolean;
+};
+
+type ExerciseStep = {
+  prompt: string;
+  answer: string;
+  isValidation?: boolean;
+};
+
+type CubeTerms = {
+  r1Sq: string;
+  prodTerm: string;
+  r2Sq: string;
+};
+
+type PairData = {
+  n1: number;
+  n2: number;
+  r1: string;
+  r2: string;
+  s1: '+' | '-';
+  s2: '+' | '-';
+};
+
+type Exercise = {
+  id: string;
+  expression: string;
+  type: string;
+  typeName: string;
+  hint: string;
+  solveHint: string;
+  assembleHint: string;
+  steps: ExerciseStep[];
+  buildSchemas: string[][];
+  palette: string[];
+  cubeTerms?: CubeTerms;
+  termC?: number;
+  termB?: number;
+  vMid?: string;
+  pairData?: PairData;
+};
+
+type SessionHistoryItem = {
+  expression: string;
+  type: string;
+  status: 'success';
+};
+
+type Feedback = {
+  message: string;
+  type: 'success' | 'error' | 'warning' | '';
+};
+
+type AppMode = 'guide' | 'practice';
+type Phase = 'identify' | 'solve' | 'assemble' | 'completed';
+type CubeType = 'diff_cubes' | 'suma_cubos';
+
+declare global {
+  interface Window {
+    katex?: {
+      render: (tex: string, element: HTMLElement, options: { throwOnError: boolean; displayMode: boolean }) => void;
+    };
+  }
+}
+
+const getRandomInt = (min: number, max: number): number =>
+  Math.floor(Math.random() * (max - min + 1)) + min;
+
+const pickRandom = <T,>(arr: T[]): T =>
+  arr[(arr.length * Math.random()) | 0];
 const variables = ['x', 'y', 'a', 'b', 'm', 'n'];
 
-const gcd = (a, b) => (b === 0 ? Math.abs(a) : gcd(b, a % b));
+const gcd = (a: number, b: number): number =>
+  b === 0 ? Math.abs(a) : gcd(b, a % b);
 
-const normalizeMathString = (str) => {
+const normalizeMathString = (str: string): string => {
   if (!str) return "";
   let clean = str.trim().toLowerCase();
   clean = clean.replace(/(^|[+-])1([a-z])/g, '$1$2');
@@ -44,9 +115,9 @@ const normalizeMathString = (str) => {
   return clean.replace(/\s+/g, '');
 };
 
-const getFactorPairs = (n) => {
+const getFactorPairs = (n: number): [number, number][] => {
   const absN = Math.abs(n);
-  const pairs = [];
+  const pairs: [number, number][] = [];
   for (let i = 1; i <= Math.sqrt(absN); i++) {
     if (absN % i === 0) pairs.push([i, absN / i]);
   }
@@ -58,8 +129,14 @@ const KatexResources = () => (
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" />
 );
 
-const MathView = ({ tex, className = "", isLoaded }) => {
-  const containerRef = useRef(null);
+type MathViewProps = {
+  tex: string;
+  className?: string;
+  isLoaded: boolean;
+};
+
+const MathView = ({ tex, className = "", isLoaded }: MathViewProps) => {
+  const containerRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (containerRef.current && window.katex) {
       try {
@@ -71,8 +148,14 @@ const MathView = ({ tex, className = "", isLoaded }) => {
 };
 
 // --- MOTOR DE GENERACIÓN v2.9 ---
-const GENERATORS = {
-  diff_squares: (config) => {
+const GENERATORS: {
+  diff_squares: (config: ExerciseConfig) => Exercise;
+  cubos: (config: ExerciseConfig, forcedType?: CubeType) => Exercise;
+  tcp: (config: ExerciseConfig) => Exercise;
+  factor_comun: (config: ExerciseConfig) => Exercise;
+  trinomio_simple: (config: ExerciseConfig) => Exercise;
+} = {
+  diff_squares: (config: ExerciseConfig): Exercise => {
     const v = pickRandom(variables);
     const expBase = config.highPowers ? pickRandom([2, 3, 4]) : 1;
     const expTotal = expBase * 2;
@@ -130,7 +213,7 @@ const GENERATORS = {
     };
   },
 
-  cubos: (config, forcedType = null) => {
+  cubos: (config: ExerciseConfig, forcedType?: CubeType): Exercise => {
     const isSum = forcedType ? forcedType === 'suma_cubos' : Math.random() > 0.5;
     const v = pickRandom(variables);
     const expBase = config.highPowers ? pickRandom([2, 3]) : 1;
@@ -191,7 +274,7 @@ const GENERATORS = {
     };
   },
 
-  tcp: (config) => {
+  tcp: (config: ExerciseConfig): Exercise => {
     const v = pickRandom(variables);
     const expBase = config.highPowers ? 2 : 1;
     const expTotal = expBase * 2;
@@ -222,7 +305,7 @@ const GENERATORS = {
     };
   },
 
-  factor_comun: (config) => {
+  factor_comun: (config: ExerciseConfig): Exercise => {
     const v = pickRandom(variables);
     const hasVar = Math.random() > 0.4;
     const baseF = getRandomInt(2, 9);
@@ -266,7 +349,7 @@ const GENERATORS = {
     };
   },
 
-  trinomio_simple: (config) => {
+  trinomio_simple: (config: ExerciseConfig): Exercise => {
     const v = pickRandom(variables);
     const expBase = config.highPowers ? 2 : 1;
     const vQuad = expBase === 1 ? `${v}^2` : `${v}^{${expBase * 2}}`;
@@ -312,26 +395,26 @@ const GENERATORS = {
 };
 
 export default function App() {
-  const [appMode, setAppMode] = useState('guide'); 
-  const [exerciseConfig, setExerciseConfig] = useState({
+  const [appMode, setAppMode] = useState<AppMode>('guide');
+  const [exerciseConfig, setExerciseConfig] = useState<ExerciseConfig>({
     fractions: false,
     highPowers: false
   });
-  const [currentExercise, setCurrentExercise] = useState(null);
-  const [phase, setPhase] = useState('identify');
+  const [currentExercise, setCurrentExercise] = useState<Exercise | null>(null);
+  const [phase, setPhase] = useState<Phase>('identify');
   const [currentStep, setCurrentStep] = useState(0);
   const [userInput, setUserInput] = useState('');
-  const [feedback, setFeedback] = useState({ message: '', type: '' });
+  const [feedback, setFeedback] = useState<Feedback>({ message: '', type: '' });
   const [score, setScore] = useState(0);
   const [sessionCount, setSessionCount] = useState(0);
-  const [sessionHistory, setSessionHistory] = useState([]);
+  const [sessionHistory, setSessionHistory] = useState<SessionHistoryItem[]>([]);
   const [isSessionFinished, setIsSessionFinished] = useState(false);
   const [sessionStats, setSessionStats] = useState({ correct: 0, mistakes: 0, currentMistakes: 0 });
-  const [answers, setAnswers] = useState([]);
+  const [answers, setAnswers] = useState<string[]>([]);
   const [isKatexLoaded, setIsKatexLoaded] = useState(false);
-  const [slots, setSlots] = useState([]);
+  const [slots, setSlots] = useState<(string | null)[]>([]);
   const [showManualTip, setShowManualTip] = useState(false);
-  const [selectedPairIndex, setSelectedPairIndex] = useState(null);
+  const [selectedPairIndex, setSelectedPairIndex] = useState<number | null>(null);
 
   useEffect(() => {
     const script = document.createElement('script');
@@ -360,7 +443,8 @@ export default function App() {
     }
     if (!isFirst && !isSkip) setSessionCount(prev => prev + 1);
 
-    const types = ['diff_squares', 'tcp', 'factor_comun', 'trinomio_simple', 'diff_cubes', 'suma_cubos'];
+    const types: ('diff_squares' | 'tcp' | 'factor_comun' | 'trinomio_simple' | CubeType)[] =
+      ['diff_squares', 'tcp', 'factor_comun', 'trinomio_simple', 'diff_cubes', 'suma_cubos'];
     const chosenType = pickRandom(types);
 
     let nextEx;
@@ -384,26 +468,29 @@ export default function App() {
     setSessionStats(prev => ({ ...prev, currentMistakes: 0 }));
   };
 
-  const handlePairSelection = (pair, index) => {
+  const handlePairSelection = (pair: [number, number], index: number) => {
+    if (!currentExercise?.pairData) return;
     const target1 = Math.abs(currentExercise.pairData.n1);
     const target2 = Math.abs(currentExercise.pairData.n2);
     const isMatch = (pair[0] === target1 && pair[1] === target2) || (pair[0] === target2 && pair[1] === target1);
     if (isMatch) {
       setSelectedPairIndex(index);
-      setFeedback({ message: `¡Exacto! Con ${pair[0]} y ${pair[1]} puedes obtener ${currentExercise.termB}. Ahora ingrésalos con sus signos.`, type: 'success' });
+      setFeedback({ message: `¡Exacto! Con ${pair[0]} y ${pair[1]} puedes obtener ${currentExercise.termB ?? 0}. Ahora ingrésalos con sus signos.`, type: 'success' });
     } else {
-      setFeedback({ message: `Con ${pair[0]} y ${pair[1]} no es posible sumar o restar ${currentExercise.termB}. Prueba otro par.`, type: 'error' });
+      setFeedback({ message: `Con ${pair[0]} y ${pair[1]} no es posible sumar o restar ${currentExercise.termB ?? 0}. Prueba otro par.`, type: 'error' });
       handleMistake();
     }
   };
 
   const revealSolution = () => {
+    if (!currentExercise) return;
     if (phase === 'identify') {
       setFeedback({ message: `Solución: Es un caso de ${currentExercise.typeName}.`, type: 'success' });
       setTimeout(() => { setPhase('solve'); setFeedback({ message: '', type: '' }); }, 1000);
     } else if (phase === 'solve') {
       if (currentExercise.type === 'trinomio_simple' && appMode === 'guide' && selectedPairIndex === null) {
-        const pairs = getFactorPairs(currentExercise.termC);
+        if (!currentExercise.pairData) return;
+        const pairs = getFactorPairs(currentExercise.termC ?? 0);
         const target1 = Math.abs(currentExercise.pairData.n1);
         const target2 = Math.abs(currentExercise.pairData.n2);
         const idx = pairs.findIndex(p => (p[0] === target1 && p[1] === target2) || (p[0] === target2 && p[1] === target1));
@@ -414,7 +501,7 @@ export default function App() {
       setFeedback({ message: `Respuesta revelada: ${step.answer}`, type: 'success' });
     } else if (phase === 'assemble') {
       const schema = currentExercise.buildSchemas[0];
-      const solvedSlots = schema.map(s => {
+      const solvedSlots = schema.map((s: string) => {
         if (s === "R0") return currentExercise.steps[0].answer;
         if (s === "R1") return currentExercise.steps[1].answer;
         if (s === "R2") return currentExercise.steps[2]?.answer || '';
@@ -422,7 +509,7 @@ export default function App() {
         if (s === "R0^2") return currentExercise.cubeTerms?.r1Sq || `${currentExercise.steps[0].answer}^2`;
         if (s === "R1^2") return currentExercise.cubeTerms?.r2Sq || `${currentExercise.steps[1].answer}^2`;
         if (s === "prod") return currentExercise.cubeTerms?.prodTerm || '';
-        if (s === "V_MID") return currentExercise.vMid;
+        if (s === "V_MID") return currentExercise.vMid ?? '';
         if (s === "ABS_0") return `${Math.abs(Number(currentExercise.steps[0].answer))}`;
         if (s === "ABS_1") return `${Math.abs(Number(currentExercise.steps[1].answer))}`;
         return s;
@@ -432,7 +519,8 @@ export default function App() {
     }
   };
 
-  const handleIdentify = (typeId) => {
+  const handleIdentify = (typeId: string) => {
+    if (!currentExercise) return;
     if (currentExercise.type === 'tcp' && typeId === 'trinomio_simple') {
       setFeedback({
         message: '¡Ojo! Aunque tiene forma cuadrática, este trinomio tiene una estructura especial (sus extremos son cuadrados exactos y el centro es el doble producto). Revísalo como TCP.',
@@ -463,9 +551,9 @@ export default function App() {
     }));
   };
 
-  const handleStepSubmit = (e) => {
+  const handleStepSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!userInput) return;
+    if (!userInput || !currentExercise) return;
     const step = currentExercise.steps[currentStep];
     let isCorrect = normalizeMathString(userInput) === normalizeMathString(step.answer);
 
@@ -495,7 +583,7 @@ export default function App() {
         }, 600);
       } else {
         const schema = currentExercise.buildSchemas[0];
-        const initialSlots = schema.map(s => {
+        const initialSlots = schema.map((s: string): string | null => {
           const interactive = ["R0", "R1", "R2", "R3", "V_MID", "ABS_0", "ABS_1", "+", "-", currentExercise.palette[0]];
           if (interactive.includes(s) || (currentExercise.type.includes('cub') && ["R0^2", "R1^2", "prod"].includes(s))) return null;
           return s;
@@ -513,7 +601,7 @@ export default function App() {
     }
   };
 
-  const handlePieceClick = (piece) => {
+  const handlePieceClick = (piece: string) => {
     const firstEmpty = slots.findIndex(s => s === null);
     if (firstEmpty === -1) return;
     setSlots(prev => {
@@ -523,10 +611,10 @@ export default function App() {
     });
   };
 
-  const clearSlotByIndex = (index) => {
+  const clearSlotByIndex = (index: number) => {
     if (slots[index] === null) return;
     const fixed = ["(", ")", "^2"];
-    if (fixed.includes(slots[index])) return;
+    if (typeof slots[index] === 'string' && fixed.includes(slots[index])) return;
     setSlots(prev => {
       const next = [...prev];
       next[index] = null;
@@ -543,12 +631,13 @@ export default function App() {
   };
 
   const validateAssembly = () => {
+    if (!currentExercise) return;
     if (slots.some(s => s === null)) {
       setFeedback({ message: "Aún hay espacios vacíos por completar.", type: 'error' });
       return;
     }
-    const isAnyCorrect = currentExercise.buildSchemas.some(schema => {
-      const correctSequence = schema.map(s => {
+    const isAnyCorrect = currentExercise.buildSchemas.some((schema: string[]) => {
+      const correctSequence = schema.map((s: string) => {
         if (s === "R0") return normalizeMathString(currentExercise.steps[0].answer);
         if (s === "R1") return normalizeMathString(currentExercise.steps[1].answer);
         if (s === "R2") return normalizeMathString(currentExercise.steps[2]?.answer || '');
@@ -556,12 +645,12 @@ export default function App() {
         if (s === "R0^2") return normalizeMathString(currentExercise.cubeTerms?.r1Sq || `${currentExercise.steps[0].answer}^2`);
         if (s === "R1^2") return normalizeMathString(currentExercise.cubeTerms?.r2Sq || `${currentExercise.steps[1].answer}^2`);
         if (s === "prod") return normalizeMathString(currentExercise.cubeTerms?.prodTerm || '');
-        if (s === "V_MID") return normalizeMathString(currentExercise.vMid);
+        if (s === "V_MID") return normalizeMathString(currentExercise.vMid ?? '');
         if (s === "ABS_0") return `${Math.abs(Number(currentExercise.steps[0].answer))}`;
         if (s === "ABS_1") return `${Math.abs(Number(currentExercise.steps[1].answer))}`;
         return s;
       });
-      const normalizedSlots = slots.map(s => normalizeMathString(s));
+      const normalizedSlots = slots.map(s => normalizeMathString(s ?? ''));
       return JSON.stringify(normalizedSlots) === JSON.stringify(correctSequence);
     });
 
@@ -735,10 +824,10 @@ export default function App() {
               <div className="mb-6 animate-in fade-in duration-500">
                 <div className="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-4">
                   <h5 className="text-[10px] font-black text-amber-400 uppercase mb-3 flex items-center gap-2">
-                    <TableIcon className="w-3 h-3" /> Selecciona el par de factores de C = {Math.abs(currentExercise.termC)} que te sirve:
+                    <TableIcon className="w-3 h-3" /> Selecciona el par de factores de C = {Math.abs(currentExercise.termC ?? 0)} que te sirve:
                   </h5>
                   <div className="flex flex-wrap gap-2">
-                    {getFactorPairs(currentExercise.termC).map((p, i) => (
+                    {getFactorPairs(currentExercise.termC ?? 0).map((p, i) => (
                       <button
                         key={i}
                         type="button"
@@ -755,8 +844,8 @@ export default function App() {
                   </div>
                   <p className="text-[10px] text-amber-200/70 mt-2 italic">
                     {selectedPairIndex === null 
-                      ? `Haz clic en la multiplicación que al sumar o restar dé B = ${currentExercise.termB}.` 
-                      : `¡Bien! Ahora escribe los dos números con su signo correcto para que sumen ${currentExercise.termB} y multipliquen ${currentExercise.termC}.`}
+                      ? `Haz clic en la multiplicación que al sumar o restar dé B = ${currentExercise.termB ?? 0}.`
+                      : `¡Bien! Ahora escribe los dos números con su signo correcto para que sumen ${currentExercise.termB ?? 0} y multipliquen ${currentExercise.termC ?? 0}.`}
                   </p>
                 </div>
               </div>
@@ -813,7 +902,7 @@ export default function App() {
                   <h2 className="text-2xl font-black text-amber-200 mb-4 tracking-tighter">Construcción Final</h2>
                   <div className="flex flex-wrap justify-center items-center gap-1.5 mb-8 p-4 md:p-5 bg-black/40 rounded-3xl border-2 border-dashed border-amber-500/30 min-h-[100px]">
                     {slots.map((s, i) => (
-                      <div key={i} onClick={() => clearSlotByIndex(i)} className={`flex items-center justify-center transition-all duration-300 cursor-pointer ${s === "^2" ? 'w-8 h-10 -mt-8' : ['(', ')'].includes(s) ? 'min-w-[20px] h-[48px] px-0.5 text-xl font-mono border-2' : 'min-w-[36px] h-[48px] px-2 rounded-xl text-base font-mono border-2'} ${s === null ? 'bg-white/5 border-amber-400/50 text-amber-400/60 shadow-inner scale-105' : ['(', ')'].includes(s) ? 'bg-transparent border-transparent text-amber-400/50 font-black cursor-default' : s === "^2" ? 'bg-amber-500 border-amber-400 text-slate-950 scale-110 font-bold shadow-md cursor-default' : 'bg-amber-500/20 border-amber-400 text-amber-200 shadow-sm font-bold hover:bg-rose-500/20 hover:border-rose-400'}`}>
+                      <div key={i} onClick={() => clearSlotByIndex(i)} className={`flex items-center justify-center transition-all duration-300 cursor-pointer ${s === "^2" ? 'w-8 h-10 -mt-8' : s !== null && ['(', ')'].includes(s) ? 'min-w-[20px] h-[48px] px-0.5 text-xl font-mono border-2' : 'min-w-[36px] h-[48px] px-2 rounded-xl text-base font-mono border-2'} ${s === null ? 'bg-white/5 border-amber-400/50 text-amber-400/60 shadow-inner scale-105' : s !== null && ['(', ')'].includes(s) ? 'bg-transparent border-transparent text-amber-400/50 font-black cursor-default' : s === "^2" ? 'bg-amber-500 border-amber-400 text-slate-950 scale-110 font-bold shadow-md cursor-default' : 'bg-amber-500/20 border-amber-400 text-amber-200 shadow-sm font-bold hover:bg-rose-500/20 hover:border-rose-400'}`}>
                         {s === "^2" ? "²" : (s || "?")}
                       </div>
                     ))}
