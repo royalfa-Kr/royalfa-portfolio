@@ -160,6 +160,17 @@ export const appsData: AppItem[] = [
     techStack: ["Next.js", "React", "Local Storage"]
   },
   {
+    id: "civ7wheel",
+    title: "Civ7 Wheel",
+    description: "Rueda de la fortuna para el juego de mesa Civilization VII. Permite girar la rueda y obtener resultados aleatorios para líderes, civilizaciones y otros elementos.",
+    category: "juegos",
+    subject: "Civilization VII",
+    status: "Publicada",
+    isExternal: false,
+    url: "/apps/juegos/civ7wheel",
+    techStack: ["Next.js", "React", "Local Storage"]
+  },
+  {
     id: "series-tracker",
     title: "Series Tracker",
     description: "Herramienta local para llevar el control exacto de tus series, capítulos vistos y próximos estrenos utilizando IndexedDB para funcionar 100% offline.",
